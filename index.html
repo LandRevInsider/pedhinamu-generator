@@ -31,11 +31,18 @@
   </script>
 
   <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+    }
+
     body {
       font-family: 'Noto Sans Gujarati', 'Inter', sans-serif;
       background-color: #f1f5f9;
       color: #0f172a;
-      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
     }
 
     /* Official A4 Paper Container on Screen (20mm Left Punch + 25mm Top & Bottom for Notary Stamp/Sign) */
@@ -87,19 +94,26 @@
     /* Responsive Preview Scaling Wrapper */
     .preview-scale-outer {
       width: 100%;
+      box-sizing: border-box;
       overflow: hidden;
-      padding: 16px 12px 32px;
+      padding: 16px 12px 24px;
       display: flex;
       justify-content: center;
     }
     .preview-scale-inner {
       transform-origin: top center;
       width: 210mm;
+      flex-shrink: 0;
     }
 
     @media print {
       .no-print {
         display: none !important;
+      }
+      html, body {
+        height: auto !important;
+        min-height: auto !important;
+        overflow: visible !important;
       }
       body {
         background: #ffffff !important;
@@ -109,6 +123,8 @@
       main {
         display: block !important;
         max-width: none !important;
+        height: auto !important;
+        overflow: visible !important;
       }
       #preview-pane {
         display: block !important;
@@ -377,14 +393,14 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex flex-col">
 
   <!-- Toast Notification Container -->
   <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
   <!-- Top Navigation Header -->
-  <header class="no-print sticky top-0 z-30 bg-govNavy text-white shadow-md border-b border-slate-800">
-    <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+  <header class="no-print shrink-0 sticky top-0 z-30 bg-govNavy text-white shadow-md border-b border-slate-800">
+    <div class="w-full px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
           <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -435,10 +451,10 @@
   </header>
 
   <!-- Main Split-Screen Workspace -->
-  <main class="flex-1 flex flex-col lg:flex-row max-w-[1680px] w-full mx-auto">
+  <main class="flex-1 min-h-0 flex flex-col lg:flex-row w-full">
 
     <!-- LEFT PANE: Interactive Form Input Panel -->
-    <section id="form-pane" class="no-print w-full lg:w-[46%] xl:w-[44%] lg:h-[calc(100vh-148px)] lg:min-h-[480px] lg:overflow-y-auto p-3 sm:p-5 space-y-5 bg-slate-50 border-r border-slate-200">
+    <section id="form-pane" class="no-print w-full lg:w-[46%] xl:w-[44%] lg:h-full lg:overflow-y-auto p-3 sm:p-5 space-y-5 bg-slate-50 border-r border-slate-200">
 
       <!-- Page Margins & Stamp Paper Settings -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
@@ -762,12 +778,10 @@
           </div>
         </div>
       </div>
-
-      <div class="h-4"></div>
     </section>
 
     <!-- RIGHT PANE: Live A4 Document Preview (Identical to PDF Output) -->
-    <section id="preview-pane" class="hidden lg:block w-full lg:w-[54%] xl:w-[56%] lg:h-[calc(100vh-148px)] lg:min-h-[480px] lg:overflow-y-auto bg-slate-200/80">
+    <section id="preview-pane" class="hidden lg:block w-full lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto bg-slate-200/80">
       <div class="no-print sticky top-0 z-10 bg-slate-200/95 backdrop-blur border-b border-slate-300 px-4 py-2 flex items-center justify-between text-xs text-slate-700">
         <span class="font-semibold">લાઈવ A4 પ્રિવ્યુ (PDF મુજબ સમાન)</span>
         <span id="margin-indicator" class="text-[11px] font-medium text-slate-600">Top: 25mm | Bottom: 25mm | Left Punch: 20mm</span>
@@ -986,8 +1000,8 @@
   </main>
 
   <!-- Page Bottom Disclaimer Footer (Web Only - Excluded from Print / Vector PDF) -->
-  <footer class="no-print bg-slate-900 text-slate-300 border-t border-slate-800">
-    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 py-3 text-[11px] sm:text-xs leading-relaxed space-y-1">
+  <footer class="no-print shrink-0 bg-slate-900 text-slate-300 border-t border-slate-800">
+    <div class="w-full px-4 sm:px-6 py-3 text-[11px] sm:text-xs leading-relaxed space-y-1">
       <p>
         <strong class="text-amber-300">અસ્વીકરણ (Disclaimer):</strong>
         આ ટૂલ દ્વારા જનરેટ થયેલ ફોર્મેટ અથવા દસ્તાવેજના ઉપયોગથી થતા કોઈપણ નુકસાન, દાવા કે કાનૂની પરિણામ માટે સંપૂર્ણપણે ઉપયોગકર્તા/સોગંદકર્તા પોતે જ જવાબદાર રહેશે. સોગંદનામાના સોગંદ (Oath) મુજબ તમામ વિગતોની ચકાસણી કરવી અને સાચી વિગતો જાહેર કરવી તે સંપૂર્ણપણે સોગંદકર્તાની એકમાત્ર જવાબદારી છે.
@@ -1058,6 +1072,7 @@
         address: '',
         relation: '',
         marital: '',
+        subHeirs: [],
         ...overrides
       };
     }
@@ -1074,37 +1089,37 @@
     }
 
     // =========================================================================
-    // Utility Helpers (Toast, Escaping, Dates, Unit Conversions)
+    // General Utilities, Dates, Validation, Margins & Responsive Preview Helpers
     // =========================================================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-
-      const colorMap = {
-        success: 'bg-emerald-700 text-white border-emerald-500',
-        error: 'bg-rose-700 text-white border-rose-500',
-        info: 'bg-slate-900 text-white border-slate-700'
-      };
-
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colorMap[type] || colorMap.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(6px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3400);
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
+    function escapeHtml(value) {
+      return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        error: 'bg-rose-700 text-white border-rose-600',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
     }
 
     function getTodayDDMMYYYY() {
@@ -1115,18 +1130,6 @@
       return `${dd}/${mm}/${yyyy}`;
     }
 
-    function isoToDDMMYYYY(iso) {
-      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
-      const [yyyy, mm, dd] = iso.split('-');
-      return `${dd}/${mm}/${yyyy}`;
-    }
-
-    function ddmmyyyyToISO(str) {
-      const m = String(str || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-      if (!m) return '';
-      return `${m[3]}-${m[2]}-${m[1]}`;
-    }
-
     function formatDateTyping(raw) {
       const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
       if (digits.length <= 2) return digits;
@@ -1134,86 +1137,113 @@
       return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
     }
 
-    function getSelectedSec1Mode() {
-      const checked = document.querySelector('input[name="sec1-mode"]:checked');
-      return checked ? checked.value : 'deceased';
+    function ddmmyyyyToISO(str) {
+      const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(str || '').trim());
+      if (!match) return '';
+      const [, dd, mm, yyyy] = match;
+      return `${yyyy}-${mm}-${dd}`;
     }
 
-    // =========================================================================
-    // Mobile Tab Switcher & Responsive A4 Preview Scaling
-    // =========================================================================
-    function setMobileTab(tab) {
-      const formPane = document.getElementById('form-pane');
-      const previewPane = document.getElementById('preview-pane');
-      const tabForm = document.getElementById('tab-form');
-      const tabPreview = document.getElementById('tab-preview');
-      if (!formPane || !previewPane || !tabForm || !tabPreview) return;
+    function isoToDDMMYYYY(iso) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+      if (!match) return '';
+      const [, yyyy, mm, dd] = match;
+      return `${dd}/${mm}/${yyyy}`;
+    }
 
-      if (tab === 'preview') {
-        formPane.classList.add('hidden', 'lg:block');
-        previewPane.classList.remove('hidden');
-        tabPreview.classList.add('text-amber-300', 'border-amber-400');
-        tabPreview.classList.remove('text-slate-300', 'border-transparent');
-        tabForm.classList.remove('text-amber-300', 'border-amber-400');
-        tabForm.classList.add('text-slate-300', 'border-transparent');
-        requestAnimationFrame(scalePreviewToFit);
-      } else {
-        formPane.classList.remove('hidden');
-        previewPane.classList.add('hidden', 'lg:block');
-        tabForm.classList.add('text-amber-300', 'border-amber-400');
-        tabForm.classList.remove('text-slate-300', 'border-transparent');
-        tabPreview.classList.remove('text-amber-300', 'border-amber-400');
-        tabPreview.classList.add('text-slate-300', 'border-transparent');
+    function getSelectedSec1Mode() {
+      return document.querySelector('input[name="sec1-mode"]:checked')?.value || 'deceased';
+    }
+
+    function clearFieldValidationError(el) {
+      if (!el || !el.classList) return;
+      el.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/40');
+      if (el.tagName === 'INPUT' || el.tagName === 'SELECT') {
+        el.classList.add('border-slate-300');
       }
     }
 
-    function scalePreviewToFit() {
-      const outer = document.querySelector('.preview-scale-outer');
-      const inner = document.getElementById('preview-scale-inner');
-      const docEl = document.getElementById('pdf-document');
-      if (!outer || !inner || !docEl) return;
+    function syncLivingCompulsoryState() {
+      const mode = getSelectedSec1Mode();
+      const isLivingActive = mode === 'living' || mode === 'both';
 
-      const availableWidth = outer.clientWidth - 24;
-      const sheetWidthPx = inner.offsetWidth || 794;
-      if (availableWidth <= 0 || sheetWidthPx <= 0) return;
-
-      const scale = Math.min(1, availableWidth / sheetWidthPx);
-      inner.style.transform = `scale(${scale})`;
-
-      const naturalHeight = docEl.scrollHeight || 1123;
-      inner.style.height = `${Math.ceil(naturalHeight * scale)}px`;
+      LIVING_COMPULSORY_FIELDS.forEach((field) => {
+        const el = document.getElementById(field.id);
+        if (!el) return;
+        el.required = isLivingActive;
+        if (!isLivingActive) {
+          clearFieldValidationError(el);
+        }
+      });
     }
 
-    // =========================================================================
-    // Page Margins & Exact A4 Center Punch Guide Sync
-    // =========================================================================
+    function validateCompulsoryFields() {
+      const mode = getSelectedSec1Mode();
+      const requiredFields = [
+        ...COMPULSORY_FIELDS,
+        ...(mode === 'living' || mode === 'both' ? LIVING_COMPULSORY_FIELDS : [])
+      ];
+
+      const missing = [];
+      requiredFields.forEach((field) => {
+        const el = document.getElementById(field.id);
+        if (!el) return;
+        const value = (el.value || '').trim();
+        if (!value) {
+          el.classList.remove('border-slate-300');
+          el.classList.add('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/40');
+          missing.push({ el, label: field.label });
+        } else {
+          clearFieldValidationError(el);
+        }
+      });
+
+      if (missing.length > 0) {
+        if (window.innerWidth < 1024) {
+          setMobileTab('form');
+        }
+        const first = missing[0];
+        first.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        first.el.focus();
+        const extra = missing.length > 1 ? ` (+${missing.length - 1} અન્ય)` : '';
+        showToast(`કૃપા કરીને ફરજિયાત વિગતો ભરો: ${first.label}${extra}`, 'error');
+        return false;
+      }
+
+      return true;
+    }
+
     function getSelectedTopMarginMm() {
       const preset = document.getElementById('top-margin-preset')?.value || '25';
-      if (preset === 'custom') {
-        const raw = parseFloat(document.getElementById('top-margin-custom')?.value || '25');
-        if (Number.isNaN(raw)) return 25;
-        return Math.min(140, Math.max(10, raw));
-      }
-      const parsed = parseFloat(preset);
-      return Number.isNaN(parsed) ? 25 : parsed;
+      let topMm = preset === 'custom'
+        ? parseFloat(document.getElementById('top-margin-custom')?.value || '25')
+        : parseFloat(preset);
+      if (!Number.isFinite(topMm)) topMm = 25;
+      return Math.min(140, Math.max(10, topMm));
     }
 
     function applyPageMargins() {
       const topMm = getSelectedTopMarginMm();
+      const punchPrintTopMm = Math.max(0, A4_CENTER_Y_MM - topMm - PUNCH_DASH_THICKNESS_MM / 2).toFixed(2);
+
       const docEl = document.getElementById('pdf-document');
       if (docEl) {
         docEl.style.padding = `${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_LEFT_MARGIN_MM}mm`;
       }
 
-      const indicator = document.getElementById('margin-indicator');
-      if (indicator) {
-        indicator.textContent = `Top: ${topMm}mm | Bottom: ${BOTTOM_MARGIN_MM}mm | Left Punch: ${PUNCH_LEFT_MARGIN_MM}mm`;
+      const guideEl = document.querySelector('.page-break-guide');
+      if (guideEl) {
+        guideEl.style.top = `${A4_HEIGHT_MM - BOTTOM_MARGIN_MM}mm`;
       }
 
-      const printStyle = document.getElementById('dynamic-print-margins');
-      if (printStyle) {
-        const punchPrintTopMm = Math.max(0, A4_CENTER_Y_MM - topMm - PUNCH_DASH_THICKNESS_MM / 2).toFixed(2);
-        printStyle.textContent = `
+      const indicatorEl = document.getElementById('margin-indicator');
+      if (indicatorEl) {
+        indicatorEl.textContent = `Top: ${topMm}mm | Bottom: ${BOTTOM_MARGIN_MM}mm | Left Punch: ${PUNCH_LEFT_MARGIN_MM}mm`;
+      }
+
+      const dynamicStyle = document.getElementById('dynamic-print-margins');
+      if (dynamicStyle) {
+        dynamicStyle.textContent = `
           @page { size: ${A4_WIDTH_MM}mm ${A4_HEIGHT_MM}mm; margin: ${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_DASH_LEFT_MM}mm; }
           @media print {
             .punch-center-mark {
@@ -1228,68 +1258,91 @@
       requestAnimationFrame(scalePreviewToFit);
     }
 
-    // =========================================================================
-    // Compulsory Validation (Applicant + Conditional Living Person Fields)
-    // =========================================================================
-    function clearFieldValidationError(el) {
-      if (!el) return;
-      el.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/40');
+    function scalePreviewToFit() {
+      const pane = document.getElementById('preview-pane');
+      const outer = pane?.querySelector('.preview-scale-outer');
+      const inner = document.getElementById('preview-scale-inner');
+      const docEl = document.getElementById('pdf-document');
+      if (!pane || !outer || !inner || !docEl) return;
+      if (outer.clientWidth === 0) return;
+
+      const availableWidth = Math.max(240, outer.clientWidth - 24);
+      const docWidth = docEl.offsetWidth || inner.offsetWidth || 794;
+      const scale = Math.min(1, availableWidth / docWidth);
+
+      inner.style.transform = `scale(${scale})`;
+      inner.style.height = `${Math.ceil(docEl.offsetHeight * scale)}px`;
     }
 
-    function markFieldValidationError(el) {
-      if (!el) return;
-      el.classList.add('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/40');
-    }
+    function setMobileTab(tab) {
+      const formPane = document.getElementById('form-pane');
+      const previewPane = document.getElementById('preview-pane');
+      const tabForm = document.getElementById('tab-form');
+      const tabPreview = document.getElementById('tab-preview');
+      if (!formPane || !previewPane || !tabForm || !tabPreview) return;
 
-    function syncLivingCompulsoryState() {
-      const isLivingSelected = getSelectedSec1Mode() === 'living';
-      LIVING_COMPULSORY_FIELDS.forEach((f) => {
-        const el = document.getElementById(f.id);
-        if (!el) return;
-        if (isLivingSelected) {
-          el.setAttribute('required', 'required');
-        } else {
-          el.removeAttribute('required');
-          clearFieldValidationError(el);
-        }
-      });
-    }
+      formPane.classList.add('lg:block');
+      previewPane.classList.add('lg:block');
 
-    function validateCompulsoryFields() {
-      const fieldsToCheck = [...COMPULSORY_FIELDS];
-      if (getSelectedSec1Mode() === 'living') {
-        fieldsToCheck.push(...LIVING_COMPULSORY_FIELDS);
+      const showForm = tab === 'form';
+      formPane.classList.toggle('hidden', !showForm);
+      previewPane.classList.toggle('hidden', showForm);
+
+      tabForm.classList.toggle('text-amber-300', showForm);
+      tabForm.classList.toggle('border-amber-400', showForm);
+      tabForm.classList.toggle('text-slate-300', !showForm);
+      tabForm.classList.toggle('border-transparent', !showForm);
+
+      tabPreview.classList.toggle('text-amber-300', !showForm);
+      tabPreview.classList.toggle('border-amber-400', !showForm);
+      tabPreview.classList.toggle('text-slate-300', showForm);
+      tabPreview.classList.toggle('border-transparent', showForm);
+
+      if (!showForm) {
+        requestAnimationFrame(scalePreviewToFit);
       }
-
-      const missing = [];
-      fieldsToCheck.forEach((f) => {
-        const el = document.getElementById(f.id);
-        if (!el) return;
-        const val = (el.value || '').trim();
-        if (!val) {
-          markFieldValidationError(el);
-          missing.push({ el, label: f.label });
-        } else {
-          clearFieldValidationError(el);
-        }
-      });
-
-      if (missing.length > 0) {
-        if (window.innerWidth < 1024) {
-          setMobileTab('form');
-        }
-        const first = missing[0];
-        first.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => first.el.focus(), 250);
-        showToast(`કૃપા કરીને ફરજિયાત વિગત ભરો: ${first.label}`, 'error');
-        return false;
-      }
-      return true;
     }
 
     // =========================================================================
-    // Heirs & Nested Sub-Heirs Editor
+    // Heirs & Unlimited Chained Sub-Heirs Editor (1 -> 1.1 -> 1.1.1 -> ...)
     // =========================================================================
+    function findHeirById(targetId, list = heirs) {
+      if (!targetId) return null;
+      for (const node of list) {
+        if (node.id === targetId) return node;
+        if (Array.isArray(node.subHeirs) && node.subHeirs.length > 0) {
+          const found = findHeirById(targetId, node.subHeirs);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    function findHeirMetaById(targetId, list = heirs, prefix = '') {
+      if (!targetId) return null;
+      for (let i = 0; i < list.length; i++) {
+        const node = list[i];
+        const sr = prefix ? `${prefix}.${i + 1}` : String(i + 1);
+        if (node.id === targetId) return { node, sr };
+        if (Array.isArray(node.subHeirs) && node.subHeirs.length > 0) {
+          const found = findHeirMetaById(targetId, node.subHeirs, sr);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    function removeHeirById(targetId, list = heirs) {
+      return list
+        .filter((node) => node.id !== targetId)
+        .map((node) => {
+          if (Array.isArray(node.subHeirs) && node.subHeirs.length > 0) {
+            node.subHeirs = removeHeirById(targetId, node.subHeirs);
+          }
+          return node;
+        });
+    }
+
     function updateSubHeirButtonLabel() {
       const labelEl = document.getElementById('btn-add-sub-heir-label');
       if (!labelEl) return;
@@ -1297,12 +1350,98 @@
         labelEl.textContent = '+ પેટા વારસદાર ઉમેરો';
         return;
       }
-      let idx = heirs.findIndex((h) => h.id === activeParentHeirId);
-      if (idx === -1) {
-        idx = heirs.length - 1;
-        activeParentHeirId = heirs[idx].id;
+      let meta = findHeirMetaById(activeParentHeirId);
+      if (!meta) {
+        const lastIdx = heirs.length - 1;
+        activeParentHeirId = heirs[lastIdx].id;
+        meta = { node: heirs[lastIdx], sr: String(lastIdx + 1) };
       }
-      labelEl.textContent = `+ પેટા વારસદાર ઉમેરો (#${idx + 1} માં)`;
+      labelEl.textContent = `+ પેટા વારસદાર ઉમેરો (#${meta.sr} માં)`;
+    }
+
+    function renderHeirNode(node, sr, depth = 0) {
+      const isRoot = depth === 0;
+      const isActive = node.id === activeParentHeirId;
+      const canRemove = !isRoot || heirs.length > 1;
+
+      // Distinct visual styles for nested levels while keeping deep chains usable on mobile
+      const depthAccents = [
+        { border: 'border-amber-400', bg: 'bg-amber-50/50', title: 'text-amber-900' },
+        { border: 'border-sky-400', bg: 'bg-sky-50/50', title: 'text-sky-900' },
+        { border: 'border-emerald-400', bg: 'bg-emerald-50/50', title: 'text-emerald-900' },
+        { border: 'border-violet-400', bg: 'bg-violet-50/50', title: 'text-violet-900' }
+      ];
+      const accent = depthAccents[(depth - 1) % depthAccents.length];
+
+      const wrapperClass = isRoot
+        ? `heir-node-card rounded-xl border ${isActive ? 'border-govNavy/60 ring-1 ring-govNavy/20' : 'border-slate-200'} bg-slate-50/70 p-3 space-y-2.5 transition`
+        : `heir-node-card mt-2.5 ${depth <= 3 ? 'ml-3 sm:ml-4' : 'ml-1.5 sm:ml-2.5'} pl-3 border-l-2 ${accent.border} ${accent.bg} ${isActive ? 'ring-1 ring-amber-500/50' : ''} rounded-r-lg p-2.5 sm:p-3 space-y-2.5 transition`;
+
+      const titleClass = isRoot ? 'text-xs font-bold text-govNavy' : `text-xs font-bold ${accent.title}`;
+      const titleText = isRoot ? `વારસદાર #${sr}` : `પેટા વારસદાર #${sr}`;
+      const namePlaceholder = isRoot
+        ? 'વારસદારનું પૂરું નામ (મૃતક હોય તો સ્વ. લખો)'
+        : 'પેટા વારસદારનું પૂરું નામ (મૃતક હોય તો સ્વ. લખો)';
+      const relationPlaceholder = isRoot
+        ? 'સબંધ (દા.ત. પત્ની / પુત્ર / પુત્રી)'
+        : 'સબંધ (દા.ત. પૌત્ર / પૌત્રી / પ્રપૌત્ર)';
+
+      const childrenHtml = (node.subHeirs || [])
+        .map((child, cIdx) => renderHeirNode(child, `${sr}.${cIdx + 1}`, depth + 1))
+        .join('');
+
+      return `
+        <div class="${wrapperClass}" data-node-card-id="${node.id}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="${titleClass}">${titleText}</span>
+            <div class="flex items-center gap-2">
+              <button type="button" class="btn-inline-add-sub text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-1 rounded-md transition" data-parent-id="${node.id}">
+                + પેટા વારસદાર
+              </button>
+              ${canRemove ? `
+                <button type="button" class="btn-remove-node text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-0.5 rounded hover:bg-rose-50" data-remove-id="${node.id}">
+                  દૂર કરો
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="sm:col-span-2">
+              <input type="text" data-node-field="name" data-node-id="${node.id}" value="${escapeHtml(node.name)}" placeholder="${namePlaceholder}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+            </div>
+            <div>
+              <select data-node-field="gender" data-node-id="${node.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
+                <option value="">જાતિ પસંદ કરો</option>
+                <option value="પુરુષ" ${node.gender === 'પુરુષ' ? 'selected' : ''}>પુરુષ</option>
+                <option value="સ્ત્રી" ${node.gender === 'સ્ત્રી' ? 'selected' : ''}>સ્ત્રી</option>
+                <option value="અન્ય" ${node.gender === 'અન્ય' ? 'selected' : ''}>અન્ય</option>
+              </select>
+            </div>
+            <div>
+              <input type="text" data-node-field="age" data-node-id="${node.id}" value="${escapeHtml(node.age)}" placeholder="ઉંમર (દા.ત. 48 અથવા -)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+            </div>
+            <div class="sm:col-span-2">
+              <input type="text" data-node-field="address" data-node-id="${node.id}" value="${escapeHtml(node.address)}" placeholder="સરનામું" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+            </div>
+            <div>
+              <input type="text" data-node-field="relation" data-node-id="${node.id}" value="${escapeHtml(node.relation)}" placeholder="${relationPlaceholder}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+            </div>
+            <div>
+              <select data-node-field="marital" data-node-id="${node.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
+                <option value="">વૈવાહિક સ્થિતી</option>
+                <option value="પરિણિત" ${node.marital === 'પરિણિત' ? 'selected' : ''}>પરિણિત</option>
+                <option value="અપરિણિત" ${node.marital === 'અપરિણિત' ? 'selected' : ''}>અપરિણિત</option>
+                <option value="વિધવા" ${node.marital === 'વિધવા' ? 'selected' : ''}>વિધવા</option>
+                <option value="વિધુર" ${node.marital === 'વિધુર' ? 'selected' : ''}>વિધુર</option>
+                <option value="છૂટાછેડા" ${node.marital === 'છૂટાછેડા' ? 'selected' : ''}>છૂટાછેડા</option>
+              </select>
+            </div>
+          </div>
+
+          ${childrenHtml}
+        </div>
+      `;
     }
 
     function renderHeirsEditor() {
@@ -1312,108 +1451,13 @@
       if (!heirs.length) {
         heirs.push(createEmptyHeir());
       }
-      if (!heirs.some((h) => h.id === activeParentHeirId)) {
+      if (!findHeirById(activeParentHeirId)) {
         activeParentHeirId = heirs[heirs.length - 1].id;
       }
 
-      container.innerHTML = heirs.map((heir, idx) => {
-        const isActive = heir.id === activeParentHeirId;
-        const subHeirsHtml = (heir.subHeirs || []).map((sh, sIdx) => `
-          <div class="mt-2.5 ml-3 sm:ml-5 pl-3 border-l-2 border-amber-400 bg-amber-50/50 rounded-r-lg p-3 space-y-2.5" data-sub-heir-id="${sh.id}">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-amber-900">પેટા વારસદાર #${idx + 1}.${sIdx + 1}</span>
-              <button type="button" class="btn-remove-sub-heir text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-0.5 rounded hover:bg-rose-50" data-heir-id="${heir.id}" data-sub-id="${sh.id}">
-                દૂર કરો
-              </button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div class="sm:col-span-2">
-                <input type="text" data-sub-field="name" data-heir-id="${heir.id}" data-sub-id="${sh.id}" value="${escapeHtml(sh.name)}" placeholder="પેટા વારસદારનું પૂરું નામ" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
-              </div>
-              <div>
-                <select data-sub-field="gender" data-heir-id="${heir.id}" data-sub-id="${sh.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
-                  <option value="">જાતિ પસંદ કરો</option>
-                  <option value="પુરુષ" ${sh.gender === 'પુરુષ' ? 'selected' : ''}>પુરુષ</option>
-                  <option value="સ્ત્રી" ${sh.gender === 'સ્ત્રી' ? 'selected' : ''}>સ્ત્રી</option>
-                  <option value="અન્ય" ${sh.gender === 'અન્ય' ? 'selected' : ''}>અન્ય</option>
-                </select>
-              </div>
-              <div>
-                <input type="text" data-sub-field="age" data-heir-id="${heir.id}" data-sub-id="${sh.id}" value="${escapeHtml(sh.age)}" placeholder="ઉંમર (દા.ત. 24)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
-              </div>
-              <div class="sm:col-span-2">
-                <input type="text" data-sub-field="address" data-heir-id="${heir.id}" data-sub-id="${sh.id}" value="${escapeHtml(sh.address)}" placeholder="સરનામું" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
-              </div>
-              <div>
-                <input type="text" data-sub-field="relation" data-heir-id="${heir.id}" data-sub-id="${sh.id}" value="${escapeHtml(sh.relation)}" placeholder="સબંધ (દા.ત. પૌત્ર / પૌત્રી)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
-              </div>
-              <div>
-                <select data-sub-field="marital" data-heir-id="${heir.id}" data-sub-id="${sh.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
-                  <option value="">વૈવાહિક સ્થિતી</option>
-                  <option value="પરિણિત" ${sh.marital === 'પરિણિત' ? 'selected' : ''}>પરિણિત</option>
-                  <option value="અપરિણિત" ${sh.marital === 'અપરિણિત' ? 'selected' : ''}>અપરિણિત</option>
-                  <option value="વિધવા" ${sh.marital === 'વિધવા' ? 'selected' : ''}>વિધવા</option>
-                  <option value="વિધુર" ${sh.marital === 'વિધુર' ? 'selected' : ''}>વિધુર</option>
-                  <option value="છૂટાછેડા" ${sh.marital === 'છૂટાછેડા' ? 'selected' : ''}>છૂટાછેડા</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        `).join('');
-
-        return `
-          <div class="heir-card rounded-xl border ${isActive ? 'border-govNavy/60 ring-1 ring-govNavy/20' : 'border-slate-200'} bg-slate-50/70 p-3 space-y-2.5 transition" data-heir-card-id="${heir.id}">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold text-govNavy">વારસદાર #${idx + 1}</span>
-              <div class="flex items-center gap-2">
-                <button type="button" class="btn-inline-add-sub text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-1 rounded-md transition" data-heir-id="${heir.id}">
-                  + પેટા વારસદાર
-                </button>
-                ${heirs.length > 1 ? `
-                  <button type="button" class="btn-remove-heir text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-0.5 rounded hover:bg-rose-50" data-heir-id="${heir.id}">
-                    દૂર કરો
-                  </button>
-                ` : ''}
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div class="sm:col-span-2">
-                <input type="text" data-heir-field="name" data-heir-id="${heir.id}" value="${escapeHtml(heir.name)}" placeholder="વારસદારનું પૂરું નામ (મૃતક હોય તો સ્વ. લખો)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
-              </div>
-              <div>
-                <select data-heir-field="gender" data-heir-id="${heir.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
-                  <option value="">જાતિ પસંદ કરો</option>
-                  <option value="પુરુષ" ${heir.gender === 'પુરુષ' ? 'selected' : ''}>પુરુષ</option>
-                  <option value="સ્ત્રી" ${heir.gender === 'સ્ત્રી' ? 'selected' : ''}>સ્ત્રી</option>
-                  <option value="અન્ય" ${heir.gender === 'અન્ય' ? 'selected' : ''}>અન્ય</option>
-                </select>
-              </div>
-              <div>
-                <input type="text" data-heir-field="age" data-heir-id="${heir.id}" value="${escapeHtml(heir.age)}" placeholder="ઉંમર (દા.ત. 48 અથવા -)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
-              </div>
-              <div class="sm:col-span-2">
-                <input type="text" data-heir-field="address" data-heir-id="${heir.id}" value="${escapeHtml(heir.address)}" placeholder="સરનામું" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
-              </div>
-              <div>
-                <input type="text" data-heir-field="relation" data-heir-id="${heir.id}" value="${escapeHtml(heir.relation)}" placeholder="સબંધ (દા.ત. પત્ની / પુત્ર / પુત્રી)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
-              </div>
-              <div>
-                <select data-heir-field="marital" data-heir-id="${heir.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
-                  <option value="">વૈવાહિક સ્થિતી</option>
-                  <option value="પરિણિત" ${heir.marital === 'પરિણિત' ? 'selected' : ''}>પરિણિત</option>
-                  <option value="અપરિણિત" ${heir.marital === 'અપરિણિત' ? 'selected' : ''}>અપરિણિત</option>
-                  <option value="વિધવા" ${heir.marital === 'વિધવા' ? 'selected' : ''}>વિધવા</option>
-                  <option value="વિધુર" ${heir.marital === 'વિધુર' ? 'selected' : ''}>વિધુર</option>
-                  <option value="છૂટાછેડા" ${heir.marital === 'છૂટાછેડા' ? 'selected' : ''}>છૂટાછેડા</option>
-                </select>
-              </div>
-            </div>
-
-            ${subHeirsHtml}
-          </div>
-        `;
-      }).join('');
+      container.innerHTML = heirs
+        .map((heir, idx) => renderHeirNode(heir, String(idx + 1), 0))
+        .join('');
 
       updateSubHeirButtonLabel();
     }
@@ -1427,7 +1471,7 @@
     }
 
     function addSubHeirTo(parentId) {
-      let parent = heirs.find((h) => h.id === parentId);
+      let parent = findHeirById(parentId);
       if (!parent && heirs.length) parent = heirs[heirs.length - 1];
       if (!parent) return;
       if (!Array.isArray(parent.subHeirs)) parent.subHeirs = [];
@@ -1481,12 +1525,7 @@
     }
 
     function addProperty() {
-      const last = properties[properties.length - 1];
-      properties.push(createEmptyProperty({
-        district: last ? last.district : '',
-        taluka: last ? last.taluka : '',
-        village: last ? last.village : ''
-      }));
+      properties.push(createEmptyProperty());
       renderPropertiesEditor();
       updatePreview();
     }
@@ -1544,34 +1583,24 @@
       }
     }
 
-    function flattenHeirsRows() {
-      const rows = [];
-      heirs.forEach((heir, idx) => {
-        const sr = String(idx + 1);
-        rows.push({
+    function flattenHeirsRows(list = heirs, prefix = '', depth = 0, out = []) {
+      list.forEach((node, idx) => {
+        const sr = prefix ? `${prefix}.${idx + 1}` : String(idx + 1);
+        out.push({
           sr,
-          name: heir.name || '',
-          gender: heir.gender || '',
-          age: heir.age || '',
-          address: heir.address || '',
-          relation: heir.relation || '',
-          marital: heir.marital || '',
-          isSub: false
+          depth,
+          name: node.name || '',
+          gender: node.gender || '',
+          age: node.age || '',
+          address: node.address || '',
+          relation: node.relation || '',
+          marital: node.marital || ''
         });
-        (heir.subHeirs || []).forEach((sh, sIdx) => {
-          rows.push({
-            sr: `${idx + 1}.${sIdx + 1}`,
-            name: sh.name || '',
-            gender: sh.gender || '',
-            age: sh.age || '',
-            address: sh.address || '',
-            relation: sh.relation || '',
-            marital: sh.marital || '',
-            isSub: true
-          });
-        });
+        if (Array.isArray(node.subHeirs) && node.subHeirs.length > 0) {
+          flattenHeirsRows(node.subHeirs, sr, depth + 1, out);
+        }
       });
-      return rows;
+      return out;
     }
 
     function updatePreview() {
@@ -1641,17 +1670,20 @@
       const tbody = document.getElementById('out-heirs-tbody');
       if (tbody) {
         const flatRows = flattenHeirsRows();
-        tbody.innerHTML = flatRows.map((row) => `
-          <tr>
-            <td style="text-align: center;">${escapeHtml(row.sr)}</td>
-            <td style="${row.isSub ? 'padding-left: 14px;' : ''}">${escapeHtml(row.name)}</td>
-            <td style="text-align: center;">${escapeHtml(row.gender)}</td>
-            <td style="text-align: center;">${escapeHtml(row.age)}</td>
-            <td>${escapeHtml(row.address)}</td>
-            <td style="text-align: center;">${escapeHtml(row.relation)}</td>
-            <td style="text-align: center;">${escapeHtml(row.marital)}</td>
-          </tr>
-        `).join('');
+        tbody.innerHTML = flatRows.map((row) => {
+          const indentPx = row.depth > 0 ? Math.min(row.depth * 12, 48) : 0;
+          return `
+            <tr>
+              <td style="text-align: center;">${escapeHtml(row.sr)}</td>
+              <td style="${indentPx ? `padding-left: ${indentPx}px;` : ''}">${escapeHtml(row.name)}</td>
+              <td style="text-align: center;">${escapeHtml(row.gender)}</td>
+              <td style="text-align: center;">${escapeHtml(row.age)}</td>
+              <td>${escapeHtml(row.address)}</td>
+              <td style="text-align: center;">${escapeHtml(row.relation)}</td>
+              <td style="text-align: center;">${escapeHtml(row.marital)}</td>
+            </tr>
+          `;
+        }).join('');
       }
 
       // Section 3 Properties
@@ -2036,21 +2068,13 @@
         const target = e.target;
         clearFieldValidationError(target);
 
-        if (target.dataset.heirField) {
-          const heir = heirs.find((h) => h.id === target.dataset.heirId);
-          if (heir) {
-            heir[target.dataset.heirField] = target.value;
-            activeParentHeirId = heir.id;
+        if (target.dataset.nodeField) {
+          const node = findHeirById(target.dataset.nodeId);
+          if (node) {
+            node[target.dataset.nodeField] = target.value;
+            activeParentHeirId = node.id;
             updateSubHeirButtonLabel();
           }
-          updatePreview();
-          return;
-        }
-
-        if (target.dataset.subField) {
-          const heir = heirs.find((h) => h.id === target.dataset.heirId);
-          const sub = heir?.subHeirs?.find((sh) => sh.id === target.dataset.subId);
-          if (sub) sub[target.dataset.subField] = target.value;
           updatePreview();
           return;
         }
@@ -2071,17 +2095,13 @@
         const target = e.target;
         clearFieldValidationError(target);
 
-        if (target.dataset.heirField) {
-          const heir = heirs.find((h) => h.id === target.dataset.heirId);
-          if (heir) heir[target.dataset.heirField] = target.value;
-          updatePreview();
-          return;
-        }
-
-        if (target.dataset.subField) {
-          const heir = heirs.find((h) => h.id === target.dataset.heirId);
-          const sub = heir?.subHeirs?.find((sh) => sh.id === target.dataset.subId);
-          if (sub) sub[target.dataset.subField] = target.value;
+        if (target.dataset.nodeField) {
+          const node = findHeirById(target.dataset.nodeId);
+          if (node) {
+            node[target.dataset.nodeField] = target.value;
+            activeParentHeirId = node.id;
+            updateSubHeirButtonLabel();
+          }
           updatePreview();
           return;
         }
@@ -2091,37 +2111,29 @@
         }
       });
 
-      // Delegated clicks for Heirs, Sub-Heirs & Properties
+      // Delegated clicks for Heirs & Chained Sub-Heirs
       document.getElementById('heirs-list')?.addEventListener('click', (e) => {
         const inlineSubBtn = e.target.closest('.btn-inline-add-sub');
         if (inlineSubBtn) {
-          addSubHeirTo(inlineSubBtn.dataset.heirId);
+          addSubHeirTo(inlineSubBtn.dataset.parentId);
           return;
         }
 
-        const removeHeirBtn = e.target.closest('.btn-remove-heir');
-        if (removeHeirBtn) {
-          heirs = heirs.filter((h) => h.id !== removeHeirBtn.dataset.heirId);
+        const removeNodeBtn = e.target.closest('.btn-remove-node');
+        if (removeNodeBtn) {
+          heirs = removeHeirById(removeNodeBtn.dataset.removeId, heirs);
           if (!heirs.length) heirs.push(createEmptyHeir());
-          renderHeirsEditor();
-          updatePreview();
-          return;
-        }
-
-        const removeSubBtn = e.target.closest('.btn-remove-sub-heir');
-        if (removeSubBtn) {
-          const parent = heirs.find((h) => h.id === removeSubBtn.dataset.heirId);
-          if (parent && Array.isArray(parent.subHeirs)) {
-            parent.subHeirs = parent.subHeirs.filter((sh) => sh.id !== removeSubBtn.dataset.subId);
+          if (!findHeirById(activeParentHeirId)) {
+            activeParentHeirId = heirs[heirs.length - 1].id;
           }
           renderHeirsEditor();
           updatePreview();
           return;
         }
 
-        const card = e.target.closest('[data-heir-card-id]');
-        if (card && card.dataset.heirCardId !== activeParentHeirId) {
-          activeParentHeirId = card.dataset.heirCardId;
+        const card = e.target.closest('[data-node-card-id]');
+        if (card && card.dataset.nodeCardId !== activeParentHeirId) {
+          activeParentHeirId = card.dataset.nodeCardId;
           updateSubHeirButtonLabel();
         }
       });
@@ -2148,6 +2160,10 @@
       renderPropertiesEditor();
       applyPageMargins();
       updatePreview();
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => requestAnimationFrame(scalePreviewToFit));
+      }
     });
   </script>
 </body>
