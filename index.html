@@ -45,6 +45,11 @@
       min-height: 100dvh;
     }
 
+    /* Prevent browser scroll-anchoring jumps when form sections expand/collapse */
+    #form-pane {
+      overflow-anchor: none;
+    }
+
     /* Official A4 Paper Container on Screen (20mm Left Punch + 25mm Top & Bottom for Notary Stamp/Sign) */
     .a4-sheet {
       width: 210mm;
@@ -612,22 +617,22 @@
         </div>
 
         <!-- Mode Selector -->
-        <div class="grid grid-cols-3 gap-2">
-          <label class="cursor-pointer">
-            <input type="radio" name="sec1-mode" value="deceased" checked class="peer sr-only" />
-            <div class="text-center py-2 px-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 peer-checked:bg-govNavy peer-checked:text-white peer-checked:border-govNavy transition">
+        <div id="sec1-mode-group" class="grid grid-cols-3 gap-2">
+          <label class="relative block cursor-pointer select-none">
+            <input type="radio" name="sec1-mode" value="deceased" checked class="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer m-0" />
+            <div class="text-center py-2 px-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 peer-checked:bg-govNavy peer-checked:text-white peer-checked:border-govNavy peer-focus-visible:ring-2 peer-focus-visible:ring-govNavy/40 peer-focus-visible:ring-offset-1 transition">
               અવસાન પામનાર
             </div>
           </label>
-          <label class="cursor-pointer">
-            <input type="radio" name="sec1-mode" value="living" class="peer sr-only" />
-            <div class="text-center py-2 px-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 peer-checked:bg-govNavy peer-checked:text-white peer-checked:border-govNavy transition">
+          <label class="relative block cursor-pointer select-none">
+            <input type="radio" name="sec1-mode" value="living" class="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer m-0" />
+            <div class="text-center py-2 px-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 peer-checked:bg-govNavy peer-checked:text-white peer-checked:border-govNavy peer-focus-visible:ring-2 peer-focus-visible:ring-govNavy/40 peer-focus-visible:ring-offset-1 transition">
               હયાત વ્યક્તિ
             </div>
           </label>
-          <label class="cursor-pointer">
-            <input type="radio" name="sec1-mode" value="both" class="peer sr-only" />
-            <div class="text-center py-2 px-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 peer-checked:bg-govNavy peer-checked:text-white peer-checked:border-govNavy transition">
+          <label class="relative block cursor-pointer select-none">
+            <input type="radio" name="sec1-mode" value="both" class="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer m-0" />
+            <div class="text-center py-2 px-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 peer-checked:bg-govNavy peer-checked:text-white peer-checked:border-govNavy peer-focus-visible:ring-2 peer-focus-visible:ring-govNavy/40 peer-focus-visible:ring-offset-1 transition">
               બંને બતાવો
             </div>
           </label>
@@ -2106,7 +2111,24 @@
           return;
         }
 
-        if (target.name === 'sec1-mode' || target.id === 'no-heirs-check' || target.tagName === 'SELECT') {
+        if (target.name === 'sec1-mode') {
+          const sec1Group = document.getElementById('sec1-mode-group');
+          const beforeTop = sec1Group ? sec1Group.getBoundingClientRect().top : null;
+          updatePreview();
+          if (sec1Group && beforeTop !== null) {
+            const delta = sec1Group.getBoundingClientRect().top - beforeTop;
+            if (Math.abs(delta) > 1) {
+              if (formPane && formPane.scrollHeight > formPane.clientHeight + 1) {
+                formPane.scrollTop += delta;
+              } else {
+                window.scrollBy(0, delta);
+              }
+            }
+          }
+          return;
+        }
+
+        if (target.id === 'no-heirs-check' || target.tagName === 'SELECT') {
           updatePreview();
         }
       });
