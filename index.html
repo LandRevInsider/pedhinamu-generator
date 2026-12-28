@@ -79,7 +79,7 @@
     .punch-center-mark {
       position: absolute;
       left: 3mm;
-      top: 148.5mm;
+      top: calc(148.5mm - 0.15mm);
       width: 3.5mm;
       height: 0;
       border-top: 0.3mm solid #000000;
@@ -193,6 +193,10 @@
     }
     .doc-applicant-val {
       font-weight: 700;
+    }
+    .doc-age-blank {
+      display: inline-block;
+      min-width: 20mm;
     }
 
     /* Residential Address Table (Compact Left Labels, No Heavy Gap) */
@@ -366,12 +370,12 @@
 
   <!-- Dynamic @page margins for Print / Save as PDF (25mm top & bottom + 3mm page left + 17mm inner left = 20mm text margin) -->
   <style id="dynamic-print-margins">
-    @page { size: A4 portrait; margin: 25mm 14mm 25mm 3mm; }
+    @page { size: 210mm 297mm; margin: 25mm 14mm 25mm 3mm; }
     @media print {
       .punch-center-mark {
         position: absolute !important;
         left: 0 !important;
-        top: 123.5mm !important;
+        top: 123.35mm !important;
       }
     }
   </style>
@@ -471,7 +475,7 @@
 
           <div id="custom-top-margin-wrap" class="hidden">
             <label for="top-margin-custom" class="block text-xs font-semibold text-slate-700 mb-1">કસ્ટમ ટોપ માર્જિન (mm)</label>
-            <input type="number" id="top-margin-custom" min="10" max="150" value="25" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
+            <input type="number" id="top-margin-custom" min="10" max="140" value="25" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
           </div>
         </div>
       </div>
@@ -577,7 +581,8 @@
           <div>
             <label for="oath-purpose" class="block text-xs font-semibold text-slate-700 mb-1">પેઢીનામું કરવાનો હેતુ</label>
             <select id="oath-purpose" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none">
-              <option value="વારસાઈ" selected>વારસાઈ</option>
+              <option value="" selected>પસંદ કરો</option>
+              <option value="વારસાઈ">વારસાઈ</option>
               <option value="હયાતીમાં હક દાખલ">હયાતીમાં હક દાખલ</option>
               <option value="હક કમી કરવા">હક કમી કરવા</option>
               <option value="વહેંચણી નોંધ">વહેંચણી નોંધ</option>
@@ -995,10 +1000,13 @@
     // =========================================================================
     // Constants, Compulsory Fields & Application State
     // =========================================================================
+    const A4_WIDTH_MM = 210;
     const A4_HEIGHT_MM = 297;
+    const A4_CENTER_Y_MM = A4_HEIGHT_MM / 2; // Exact 148.5mm vertical midpoint of ISO A4 paper
     const PUNCH_LEFT_MARGIN_MM = 20;
     const PUNCH_DASH_LEFT_MM = 3;
     const PUNCH_DASH_WIDTH_MM = 3.5;
+    const PUNCH_DASH_THICKNESS_MM = 0.3;
     const RIGHT_MARGIN_MM = 14;
     const BOTTOM_MARGIN_MM = 25;
 
@@ -1211,7 +1219,7 @@
       if (presetEl.value === 'custom') {
         const parsed = parseFloat(customEl?.value);
         if (!Number.isNaN(parsed)) {
-          return Math.min(150, Math.max(10, parsed));
+          return Math.min(140, Math.max(10, parsed));
         }
         return 25;
       }
@@ -1241,12 +1249,12 @@
         indicator.textContent = `Top: ${topMm}mm | Bottom: ${BOTTOM_MARGIN_MM}mm | Left Punch: ${PUNCH_LEFT_MARGIN_MM}mm`;
       }
 
-      // Position punch dash on Page 1 only, relative to Page 1 printable area so it lands at exact 148.5mm of A4 height
-      const punchTopMm = (A4_HEIGHT_MM / 2) - topMm;
+      // Position punch dash centerline on Page 1 at exact 148.5mm from physical A4 top edge
+      const punchTopMm = Number((A4_CENTER_Y_MM - topMm - (PUNCH_DASH_THICKNESS_MM / 2)).toFixed(2));
       const dynStyle = document.getElementById('dynamic-print-margins');
       if (dynStyle) {
         dynStyle.textContent = `
-          @page { size: A4 portrait; margin: ${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_DASH_LEFT_MM}mm; }
+          @page { size: ${A4_WIDTH_MM}mm ${A4_HEIGHT_MM}mm; margin: ${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_DASH_LEFT_MM}mm; }
           @media print {
             .punch-center-mark {
               position: absolute !important;
@@ -1642,7 +1650,16 @@
       document.getElementById('out-app-name').textContent = appName;
       document.getElementById('out-app-rel-label').textContent = appRelType || 'પુત્ર/પુત્રી/પત્ની';
       document.getElementById('out-app-rel-name').textContent = appRelName;
-      document.getElementById('out-app-age').textContent = appAge;
+      const outAppAge = document.getElementById('out-app-age');
+      if (outAppAge) {
+        if (appAge) {
+          outAppAge.textContent = appAge;
+          outAppAge.classList.remove('doc-age-blank');
+        } else {
+          outAppAge.textContent = '\u00A0';
+          outAppAge.classList.add('doc-age-blank');
+        }
+      }
       document.getElementById('out-app-mobile').textContent = appMobile;
       document.getElementById('out-app-occupation').textContent = appOccupation;
       document.getElementById('out-app-email').textContent = appEmail;
@@ -1819,7 +1836,7 @@
           },
           jsPDF: {
             unit: 'mm',
-            format: 'a4',
+            format: [A4_WIDTH_MM, A4_HEIGHT_MM],
             orientation: 'portrait'
           },
           pagebreak: {
@@ -1837,11 +1854,11 @@
           .then((pdf) => {
             const totalPages = pdf.internal.getNumberOfPages();
             if (totalPages >= 1) {
-              const pageHeight = pdf.internal.pageSize.getHeight();
-              const centerY = pageHeight / 2; // Exact 148.5mm vertical midpoint on A4
+              // Exact 148.5mm vertical midpoint of physical 210mm x 297mm ISO A4 paper (Page 1 only)
+              const centerY = A4_CENTER_Y_MM;
               pdf.setPage(1);
               pdf.setDrawColor(0, 0, 0);
-              pdf.setLineWidth(0.3);
+              pdf.setLineWidth(PUNCH_DASH_THICKNESS_MM);
               pdf.line(
                 PUNCH_DASH_LEFT_MM,
                 centerY,
@@ -1909,7 +1926,7 @@
         }
 
         const innerLeftGutterMm = PUNCH_LEFT_MARGIN_MM - PUNCH_DASH_LEFT_MM;
-        const punchTopMm = (A4_HEIGHT_MM / 2) - topMm;
+        const punchTopMm = Number((A4_CENTER_Y_MM - topMm - (PUNCH_DASH_THICKNESS_MM / 2)).toFixed(2));
 
         const htmlParts = [
           '<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8" />',
@@ -1919,10 +1936,10 @@
           '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet" />',
           `<style>${sharedCss}</style>`,
           '<style>',
-          `@page { size: A4 portrait; margin: ${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_DASH_LEFT_MM}mm; }`,
+          `@page { size: ${A4_WIDTH_MM}mm ${A4_HEIGHT_MM}mm; margin: ${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_DASH_LEFT_MM}mm; }`,
           'html, body { margin: 0; padding: 0; position: relative; background: #ffffff; color: #000000; }',
           `.a4-sheet { width: 100%; min-height: auto; padding: 0 0 0 ${innerLeftGutterMm}mm; margin: 0; box-sizing: border-box; box-shadow: none; }`,
-          `.print-punch-dash { position: absolute; left: 0; top: ${punchTopMm}mm; width: ${PUNCH_DASH_WIDTH_MM}mm; height: 0; border-top: 0.3mm solid #000000; pointer-events: none; z-index: 9999; }`,
+          `.print-punch-dash { position: absolute; left: 0; top: ${punchTopMm}mm; width: ${PUNCH_DASH_WIDTH_MM}mm; height: 0; border-top: ${PUNCH_DASH_THICKNESS_MM}mm solid #000000; pointer-events: none; z-index: 9999; }`,
           '</style></head><body>',
           '<div class="print-punch-dash" aria-hidden="true"></div>',
           printHtmlContent,
@@ -2042,7 +2059,7 @@
       });
 
       document.getElementById('app-rel-type').value = '';
-      document.getElementById('oath-purpose').value = 'વારસાઈ';
+      document.getElementById('oath-purpose').value = '';
       document.getElementById('liv-gender').value = '';
       document.getElementById('dec-gender').value = '';
       document.getElementById('no-heirs-check').checked = false;
