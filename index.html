@@ -13,9 +13,6 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- html2pdf.js CDN for guaranteed direct PDF file download -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-
   <script>
     tailwind.config = {
       theme: {
@@ -141,7 +138,7 @@
     }
   </style>
 
-  <!-- Shared Document Formatting Styles (Identical in Live A4 Preview, Direct PDF & Print/Vector PDF) -->
+  <!-- Shared Document Formatting Styles (Identical in Live A4 Preview & Print/Vector PDF) -->
   <style id="doc-shared-styles">
     .a4-sheet {
       font-family: 'Noto Sans Gujarati', sans-serif;
@@ -416,20 +413,12 @@
           <span>રીસેટ</span>
         </button>
 
-        <!-- Direct PDF File Download Button (Works reliably everywhere including iframes) -->
-        <button type="button" id="btn-download-pdf" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          <span>PDF ડાઉનલોડ કરો</span>
-        </button>
-
-        <!-- Secondary Print / Vector Selectable PDF Button -->
-        <button type="button" id="btn-save-pdf" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5" title="નવી વિન્ડોમાં ખોલી 'Save as PDF' દ્વારા Selectable-Text PDF સેવ કરો">
+        <!-- Print / Browser Save as Selectable Vector PDF Button -->
+        <button type="button" id="btn-save-pdf" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5" title="નવી વિન્ડોમાં ખોલી 'Save as PDF' દ્વારા Selectable-Text PDF સેવ કરો">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
           </svg>
-          <span class="hidden sm:inline">પ્રિન્ટ / Vector PDF</span>
+          <span>પ્રિન્ટ / Vector PDF</span>
         </button>
       </div>
     </div>
@@ -1027,26 +1016,75 @@
     ];
 
     let signatoryManuallyEdited = false;
+    let nextIdCounter = 1;
+    let activeParentHeirId = null;
 
-    function createBlankHeir() {
+    let heirs = [createEmptyHeir()];
+    let properties = [createEmptyProperty()];
+
+    function createEmptyHeir(overrides = {}) {
       return {
+        id: 'h_' + (nextIdCounter++),
         name: '',
         gender: '',
         age: '',
         address: '',
         relation: '',
         marital: '',
-        subHeirs: []
+        subHeirs: [],
+        ...overrides
       };
     }
 
-    let heirsData = [createBlankHeir()];
-    let activeTopHeirIdx = 0;
-    let propertiesData = [{ district: '', taluka: '', village: '', surveyNo: '' }];
+    function createEmptySubHeir(overrides = {}) {
+      return {
+        id: 'sh_' + (nextIdCounter++),
+        name: '',
+        gender: '',
+        age: '',
+        address: '',
+        relation: '',
+        marital: '',
+        ...overrides
+      };
+    }
+
+    function createEmptyProperty(overrides = {}) {
+      return {
+        id: 'p_' + (nextIdCounter++),
+        district: '',
+        taluka: '',
+        village: '',
+        surveyNo: '',
+        ...overrides
+      };
+    }
 
     // =========================================================================
-    // Utility Helpers: Escaping, Toasts, Dates & Validation
+    // Utility Helpers (Toast, Escaping, Dates, Unit Conversions)
     // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const colorMap = {
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        error: 'bg-rose-700 text-white border-rose-500',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colorMap[type] || colorMap.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -1054,45 +1092,6 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-
-      const styles = {
-        success: 'bg-emerald-700 text-white border-emerald-600',
-        error: 'bg-rose-700 text-white border-rose-600',
-        info: 'bg-slate-900 text-white border-slate-700'
-      };
-
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
-    }
-
-    function formatDateDDMMYYYY(rawVal) {
-      const val = String(rawVal || '').trim();
-      if (!val) return '';
-      const isoMatch = val.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      if (isoMatch) {
-        return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
-      }
-      return val;
-    }
-
-    function parseDDMMYYYYToISO(ddmmyyyy) {
-      const val = String(ddmmyyyy || '').trim();
-      const match = val.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-      if (!match) return '';
-      return `${match[3]}-${match[2]}-${match[1]}`;
     }
 
     function getTodayDDMMYYYY() {
@@ -1103,145 +1102,94 @@
       return `${dd}/${mm}/${yyyy}`;
     }
 
-    function formatTypedDateDDMMYYYY(inputEl) {
-      const digits = String(inputEl.value || '').replace(/\D/g, '').slice(0, 8);
-      let formatted = digits;
-      if (digits.length > 4) {
-        formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
-      } else if (digits.length > 2) {
-        formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
-      }
-      inputEl.value = formatted;
-
-      const picker = document.querySelector(`[data-date-picker-for="${inputEl.id}"]`);
-      if (picker) {
-        picker.value = parseDDMMYYYYToISO(formatted);
-      }
+    function isoToDDMMYYYY(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+      const [yyyy, mm, dd] = iso.split('-');
+      return `${dd}/${mm}/${yyyy}`;
     }
 
-    function getFullResidentialAddress() {
-      const parts = [
-        document.getElementById('addr-house')?.value,
-        document.getElementById('addr-village')?.value,
-        document.getElementById('addr-taluka')?.value,
-        document.getElementById('addr-district')?.value,
-        document.getElementById('addr-pincode')?.value
-      ]
-        .map(v => String(v || '').trim())
-        .filter(Boolean);
-      return parts.join(', ');
+    function ddmmyyyyToISO(str) {
+      const m = String(str || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!m) return '';
+      return `${m[3]}-${m[2]}-${m[1]}`;
     }
 
-    function setFieldError(el, hasError) {
-      if (!el) return;
-      if (hasError) {
-        el.classList.add('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/40');
-        el.classList.remove('border-slate-300');
-      } else {
-        el.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/40');
-        el.classList.add('border-slate-300');
-      }
+    function formatDateTyping(raw) {
+      const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+      if (digits.length <= 2) return digits;
+      if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
     }
 
-    function clearAllFieldErrors() {
-      [...COMPULSORY_FIELDS, ...LIVING_COMPULSORY_FIELDS].forEach(({ id }) => {
-        setFieldError(document.getElementById(id), false);
-      });
-    }
-
-    function syncLivingRequiredAttributes(mode) {
-      const isLivingSelected = mode === 'living';
-      LIVING_COMPULSORY_FIELDS.forEach(({ id }) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.required = isLivingSelected;
-        if (!isLivingSelected) {
-          setFieldError(el, false);
-        }
-      });
-    }
-
-    function validateCompulsoryFields() {
-      const sec1Mode = document.querySelector('input[name="sec1-mode"]:checked')?.value || 'deceased';
-      const activeFields = sec1Mode === 'living'
-        ? [...COMPULSORY_FIELDS, ...LIVING_COMPULSORY_FIELDS]
-        : [...COMPULSORY_FIELDS];
-
-      const missing = [];
-      activeFields.forEach(field => {
-        const el = document.getElementById(field.id);
-        const val = String(el?.value || '').trim();
-        if (!val) {
-          setFieldError(el, true);
-          missing.push({ ...field, el });
-        } else {
-          setFieldError(el, false);
-        }
-      });
-
-      if (missing.length > 0) {
-        if (window.innerWidth < 1024) {
-          switchMobileTab('form');
-        }
-        const first = missing[0];
-        if (first.el) {
-          first.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          setTimeout(() => first.el.focus(), 200);
-        }
-        showToast(`કૃપા કરીને ફરજિયાત વિગત ભરો: ${first.label}`, 'error');
-        return false;
-      }
-
-      return true;
-    }
-
-    function setOutputSpan(id, value, fallbackBlank = '\u00A0') {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const trimmed = String(value || '').trim();
-      if (trimmed) {
-        el.textContent = trimmed;
-        el.classList.remove('empty');
-      } else {
-        el.textContent = fallbackBlank;
-        el.classList.add('empty');
-      }
+    function getSelectedSec1Mode() {
+      const checked = document.querySelector('input[name="sec1-mode"]:checked');
+      return checked ? checked.value : 'deceased';
     }
 
     // =========================================================================
-    // Page Margins & Responsive A4 Preview Scaling
+    // Mobile Tab Switcher & Responsive A4 Preview Scaling
+    // =========================================================================
+    function setMobileTab(tab) {
+      const formPane = document.getElementById('form-pane');
+      const previewPane = document.getElementById('preview-pane');
+      const tabForm = document.getElementById('tab-form');
+      const tabPreview = document.getElementById('tab-preview');
+      if (!formPane || !previewPane || !tabForm || !tabPreview) return;
+
+      if (tab === 'preview') {
+        formPane.classList.add('hidden', 'lg:block');
+        previewPane.classList.remove('hidden');
+        tabPreview.classList.add('text-amber-300', 'border-amber-400');
+        tabPreview.classList.remove('text-slate-300', 'border-transparent');
+        tabForm.classList.remove('text-amber-300', 'border-amber-400');
+        tabForm.classList.add('text-slate-300', 'border-transparent');
+        requestAnimationFrame(scalePreviewToFit);
+      } else {
+        formPane.classList.remove('hidden');
+        previewPane.classList.add('hidden', 'lg:block');
+        tabForm.classList.add('text-amber-300', 'border-amber-400');
+        tabForm.classList.remove('text-slate-300', 'border-transparent');
+        tabPreview.classList.remove('text-amber-300', 'border-amber-400');
+        tabPreview.classList.add('text-slate-300', 'border-transparent');
+      }
+    }
+
+    function scalePreviewToFit() {
+      const outer = document.querySelector('.preview-scale-outer');
+      const inner = document.getElementById('preview-scale-inner');
+      const docEl = document.getElementById('pdf-document');
+      if (!outer || !inner || !docEl) return;
+
+      const availableWidth = outer.clientWidth - 24;
+      const sheetWidthPx = inner.offsetWidth || 794;
+      if (availableWidth <= 0 || sheetWidthPx <= 0) return;
+
+      const scale = Math.min(1, availableWidth / sheetWidthPx);
+      inner.style.transform = `scale(${scale})`;
+
+      const naturalHeight = docEl.scrollHeight || 1123;
+      inner.style.height = `${Math.ceil(naturalHeight * scale)}px`;
+    }
+
+    // =========================================================================
+    // Page Margins & Exact A4 Center Punch Guide Sync
     // =========================================================================
     function getSelectedTopMarginMm() {
-      const presetEl = document.getElementById('top-margin-preset');
-      const customEl = document.getElementById('top-margin-custom');
-      if (!presetEl) return 25;
-
-      if (presetEl.value === 'custom') {
-        const parsed = parseFloat(customEl?.value);
-        if (!Number.isNaN(parsed)) {
-          return Math.min(140, Math.max(10, parsed));
-        }
-        return 25;
+      const preset = document.getElementById('top-margin-preset')?.value || '25';
+      if (preset === 'custom') {
+        const raw = parseFloat(document.getElementById('top-margin-custom')?.value || '25');
+        if (Number.isNaN(raw)) return 25;
+        return Math.min(140, Math.max(10, raw));
       }
-      return parseFloat(presetEl.value) || 25;
+      const parsed = parseFloat(preset);
+      return Number.isNaN(parsed) ? 25 : parsed;
     }
 
     function applyPageMargins() {
-      const presetEl = document.getElementById('top-margin-preset');
-      const customWrap = document.getElementById('custom-top-margin-wrap');
-      if (presetEl && customWrap) {
-        customWrap.classList.toggle('hidden', presetEl.value !== 'custom');
-      }
-
       const topMm = getSelectedTopMarginMm();
-      const sheet = document.getElementById('pdf-document');
-      if (sheet) {
-        sheet.style.padding = `${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_LEFT_MARGIN_MM}mm`;
-      }
-
-      const pageGuide = document.querySelector('.page-break-guide');
-      if (pageGuide) {
-        pageGuide.style.top = `${A4_HEIGHT_MM - BOTTOM_MARGIN_MM}mm`;
+      const docEl = document.getElementById('pdf-document');
+      if (docEl) {
+        docEl.style.padding = `${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_LEFT_MARGIN_MM}mm`;
       }
 
       const indicator = document.getElementById('margin-indicator');
@@ -1249,733 +1197,525 @@
         indicator.textContent = `Top: ${topMm}mm | Bottom: ${BOTTOM_MARGIN_MM}mm | Left Punch: ${PUNCH_LEFT_MARGIN_MM}mm`;
       }
 
-      // Position punch dash centerline on Page 1 at exact 148.5mm from physical A4 top edge
-      const punchTopMm = Number((A4_CENTER_Y_MM - topMm - (PUNCH_DASH_THICKNESS_MM / 2)).toFixed(2));
-      const dynStyle = document.getElementById('dynamic-print-margins');
-      if (dynStyle) {
-        dynStyle.textContent = `
+      const printStyle = document.getElementById('dynamic-print-margins');
+      if (printStyle) {
+        const punchPrintTopMm = Math.max(0, A4_CENTER_Y_MM - topMm - PUNCH_DASH_THICKNESS_MM / 2).toFixed(2);
+        printStyle.textContent = `
           @page { size: ${A4_WIDTH_MM}mm ${A4_HEIGHT_MM}mm; margin: ${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_DASH_LEFT_MM}mm; }
           @media print {
             .punch-center-mark {
               position: absolute !important;
               left: 0 !important;
-              top: ${punchTopMm}mm !important;
+              top: ${punchPrintTopMm}mm !important;
             }
           }
         `;
       }
 
-      scalePreviewSheet();
-    }
-
-    function scalePreviewSheet() {
-      const inner = document.getElementById('preview-scale-inner');
-      const outer = inner?.parentElement;
-      const sheet = document.getElementById('pdf-document');
-      if (!inner || !outer || !sheet) return;
-
-      const availableWidth = outer.clientWidth - 24;
-      const sheetWidthPx = sheet.offsetWidth || 794;
-      if (availableWidth <= 0 || sheetWidthPx <= 0) return;
-
-      const scale = Math.min(1, availableWidth / sheetWidthPx);
-      inner.style.transform = `scale(${scale})`;
-      inner.style.height = `${sheet.scrollHeight * scale}px`;
+      requestAnimationFrame(scalePreviewToFit);
     }
 
     // =========================================================================
-    // Section (2): Nested Heirs & Sub-Heirs (1, 2, 2.1, 2.2, ...)
+    // Compulsory Validation (Applicant + Conditional Living Person Fields)
     // =========================================================================
-    function getHeirByPath(path) {
-      let list = heirsData;
-      let node = null;
-      for (let i = 0; i < path.length; i++) {
-        node = list[path[i]];
-        if (!node) return null;
-        if (i < path.length - 1) {
-          if (!Array.isArray(node.subHeirs)) node.subHeirs = [];
-          list = node.subHeirs;
-        }
-      }
-      return node;
+    function clearFieldValidationError(el) {
+      if (!el) return;
+      el.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/40');
     }
 
-    function deleteHeirByPath(path) {
-      if (path.length === 1) {
-        if (heirsData.length <= 1) {
-          heirsData[0] = createBlankHeir();
+    function markFieldValidationError(el) {
+      if (!el) return;
+      el.classList.add('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/40');
+    }
+
+    function syncLivingCompulsoryState() {
+      const isLivingSelected = getSelectedSec1Mode() === 'living';
+      LIVING_COMPULSORY_FIELDS.forEach((f) => {
+        const el = document.getElementById(f.id);
+        if (!el) return;
+        if (isLivingSelected) {
+          el.setAttribute('required', 'required');
         } else {
-          heirsData.splice(path[0], 1);
+          el.removeAttribute('required');
+          clearFieldValidationError(el);
         }
-        activeTopHeirIdx = Math.min(activeTopHeirIdx, heirsData.length - 1);
-      } else {
-        const parentPath = path.slice(0, -1);
-        const parent = getHeirByPath(parentPath);
-        if (parent && Array.isArray(parent.subHeirs)) {
-          parent.subHeirs.splice(path[path.length - 1], 1);
-        }
-      }
-      renderHeirsEditor();
-      renderHeirsPreview();
+      });
     }
 
-    function addSubHeirAtPath(path) {
-      const parent = getHeirByPath(path);
-      if (!parent) return;
-      if (!Array.isArray(parent.subHeirs)) parent.subHeirs = [];
-      parent.subHeirs.push(createBlankHeir());
-      if (path.length >= 1) {
-        activeTopHeirIdx = path[0];
+    function validateCompulsoryFields() {
+      const fieldsToCheck = [...COMPULSORY_FIELDS];
+      if (getSelectedSec1Mode() === 'living') {
+        fieldsToCheck.push(...LIVING_COMPULSORY_FIELDS);
       }
-      renderHeirsEditor();
-      renderHeirsPreview();
+
+      const missing = [];
+      fieldsToCheck.forEach((f) => {
+        const el = document.getElementById(f.id);
+        if (!el) return;
+        const val = (el.value || '').trim();
+        if (!val) {
+          markFieldValidationError(el);
+          missing.push({ el, label: f.label });
+        } else {
+          clearFieldValidationError(el);
+        }
+      });
+
+      if (missing.length > 0) {
+        if (window.innerWidth < 1024) {
+          setMobileTab('form');
+        }
+        const first = missing[0];
+        first.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => first.el.focus(), 250);
+        showToast(`કૃપા કરીને ફરજિયાત વિગત ભરો: ${first.label}`, 'error');
+        return false;
+      }
+      return true;
     }
 
+    // =========================================================================
+    // Heirs & Nested Sub-Heirs Editor
+    // =========================================================================
     function updateSubHeirButtonLabel() {
       const labelEl = document.getElementById('btn-add-sub-heir-label');
       if (!labelEl) return;
-      const safeIdx = heirsData.length > 0 ? Math.min(Math.max(0, activeTopHeirIdx), heirsData.length - 1) : 0;
-      labelEl.textContent = `+ પેટા વારસદાર ઉમેરો (#${safeIdx + 1} માં)`;
-    }
-
-    function renderHeirCardHtml(heir, path, numberLabel, depth) {
-      const pathStr = path.join('.');
-      const isSub = depth > 0;
-      const cardClasses = isSub
-        ? 'rounded-xl border border-amber-200 bg-amber-50/40 p-3 space-y-2.5 ml-4 sm:ml-6 border-l-4 border-l-amber-400'
-        : 'rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5';
-
-      const badgeClasses = isSub
-        ? 'bg-amber-600 text-white'
-        : 'bg-govNavy text-white';
-
-      const titleText = isSub ? `પેટા વારસદાર #${numberLabel}` : `વારસદાર #${numberLabel}`;
-
-      let childrenHtml = '';
-      if (Array.isArray(heir.subHeirs) && heir.subHeirs.length > 0) {
-        childrenHtml = `<div class="space-y-2.5 pt-1">` +
-          heir.subHeirs.map((sub, sIdx) =>
-            renderHeirCardHtml(sub, [...path, sIdx], `${numberLabel}.${sIdx + 1}`, depth + 1)
-          ).join('') +
-          `</div>`;
+      if (!heirs.length) {
+        labelEl.textContent = '+ પેટા વારસદાર ઉમેરો';
+        return;
       }
-
-      return `
-        <div class="${cardClasses}" data-heir-card="${pathStr}" data-top-idx="${path[0]}">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md text-xs font-bold ${badgeClasses}">${escapeHtml(numberLabel)}</span>
-              <span class="text-xs font-bold text-slate-800">${escapeHtml(titleText)}</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-action="add-sub" data-path="${pathStr}" class="px-2 py-1 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-semibold transition">
-                + પેટા વારસદાર
-              </button>
-              <button type="button" data-action="remove-heir" data-path="${pathStr}" class="px-2 py-1 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold transition" title="દૂર કરો">
-                દૂર કરો
-              </button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">વારસદારનું પૂરું નામ</label>
-              <input type="text" data-heir-field="name" data-path="${pathStr}" value="${escapeHtml(heir.name)}" placeholder="દા.ત. પટેલ વિકાસભાઈ શ્યામભાઈ" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">જાતિ</label>
-              <select data-heir-field="gender" data-path="${pathStr}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none">
-                <option value="" ${heir.gender === '' ? 'selected' : ''}>પસંદ કરો</option>
-                <option value="પુરુષ" ${heir.gender === 'પુરુષ' ? 'selected' : ''}>પુરુષ</option>
-                <option value="સ્ત્રી" ${heir.gender === 'સ્ત્રી' ? 'selected' : ''}>સ્ત્રી</option>
-                <option value="અન્ય" ${heir.gender === 'અન્ય' ? 'selected' : ''}>અન્ય</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">ઉંમર</label>
-              <input type="text" data-heir-field="age" data-path="${pathStr}" value="${escapeHtml(heir.age)}" placeholder="દા.ત. 26 અથવા -" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
-            </div>
-
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">સરનામું</label>
-              <input type="text" data-heir-field="address" data-path="${pathStr}" value="${escapeHtml(heir.address)}" placeholder="દા.ત. કોઠારીયા, તા.જિ. રાજકોટ" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">સબંધ</label>
-              <input type="text" data-heir-field="relation" data-path="${pathStr}" value="${escapeHtml(heir.relation)}" placeholder="દા.ત. પુત્ર / પુત્રી / પત્ની / પૌત્ર" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">વૈવાહિક સ્થિતી</label>
-              <select data-heir-field="marital" data-path="${pathStr}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none">
-                <option value="" ${heir.marital === '' ? 'selected' : ''}>પસંદ કરો</option>
-                <option value="પરિણિત" ${heir.marital === 'પરિણિત' ? 'selected' : ''}>પરિણિત</option>
-                <option value="અપરિણિત" ${heir.marital === 'અપરિણિત' ? 'selected' : ''}>અપરિણિત</option>
-                <option value="વિધવા" ${heir.marital === 'વિધવા' ? 'selected' : ''}>વિધવા</option>
-                <option value="વિધુર" ${heir.marital === 'વિધુર' ? 'selected' : ''}>વિધુર</option>
-                <option value="છૂટાછેડા" ${heir.marital === 'છૂટાછેડા' ? 'selected' : ''}>છૂટાછેડા</option>
-              </select>
-            </div>
-          </div>
-        </div>
-        ${childrenHtml}
-      `;
+      let idx = heirs.findIndex((h) => h.id === activeParentHeirId);
+      if (idx === -1) {
+        idx = heirs.length - 1;
+        activeParentHeirId = heirs[idx].id;
+      }
+      labelEl.textContent = `+ પેટા વારસદાર ઉમેરો (#${idx + 1} માં)`;
     }
 
     function renderHeirsEditor() {
       const container = document.getElementById('heirs-list');
       if (!container) return;
 
-      container.innerHTML = heirsData
-        .map((heir, idx) => renderHeirCardHtml(heir, [idx], `${idx + 1}`, 0))
-        .join('');
-
-      updateSubHeirButtonLabel();
-
-      // Track active top-level heir so "+ પેટા વારસદાર ઉમેરો (#N માં)" targets it
-      container.querySelectorAll('[data-heir-card]').forEach(card => {
-        const selectTop = () => {
-          const topIdx = parseInt(card.getAttribute('data-top-idx'), 10);
-          if (!Number.isNaN(topIdx)) {
-            activeTopHeirIdx = topIdx;
-            updateSubHeirButtonLabel();
-          }
-        };
-        card.addEventListener('focusin', selectTop);
-        card.addEventListener('click', selectTop);
-      });
-
-      container.querySelectorAll('[data-heir-field]').forEach(input => {
-        const handler = () => {
-          const path = input.getAttribute('data-path').split('.').map(Number);
-          const field = input.getAttribute('data-heir-field');
-          const node = getHeirByPath(path);
-          if (node) {
-            node[field] = input.value;
-            renderHeirsPreview();
-          }
-        };
-        input.addEventListener('input', handler);
-        input.addEventListener('change', handler);
-      });
-
-      container.querySelectorAll('[data-action="add-sub"]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const path = btn.getAttribute('data-path').split('.').map(Number);
-          addSubHeirAtPath(path);
-        });
-      });
-
-      container.querySelectorAll('[data-action="remove-heir"]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const path = btn.getAttribute('data-path').split('.').map(Number);
-          deleteHeirByPath(path);
-        });
-      });
-    }
-
-    function flattenHeirsForTable(list, prefix = '', depth = 0, out = []) {
-      list.forEach((heir, idx) => {
-        const num = prefix ? `${prefix}.${idx + 1}` : `${idx + 1}`;
-        out.push({ heir, num, depth });
-        if (Array.isArray(heir.subHeirs) && heir.subHeirs.length > 0) {
-          flattenHeirsForTable(heir.subHeirs, num, depth + 1, out);
-        }
-      });
-      return out;
-    }
-
-    function renderHeirsPreview() {
-      const noHeirsChecked = document.getElementById('no-heirs-check')?.checked || false;
-      const editorSec = document.getElementById('heirs-editor-section');
-      const tableWrap = document.getElementById('out-heirs-table-wrap');
-      const noHeirsBox = document.getElementById('out-no-heirs');
-      const tbody = document.getElementById('out-heirs-tbody');
-
-      if (editorSec) editorSec.classList.toggle('hidden', noHeirsChecked);
-      if (tableWrap) tableWrap.style.display = noHeirsChecked ? 'none' : 'block';
-      if (noHeirsBox) noHeirsBox.style.display = noHeirsChecked ? 'block' : 'none';
-
-      if (!tbody || noHeirsChecked) {
-        scalePreviewSheet();
-        return;
+      if (!heirs.length) {
+        heirs.push(createEmptyHeir());
+      }
+      if (!heirs.some((h) => h.id === activeParentHeirId)) {
+        activeParentHeirId = heirs[heirs.length - 1].id;
       }
 
-      const rows = flattenHeirsForTable(heirsData);
-      tbody.innerHTML = rows.map(({ heir, num, depth }) => {
-        const indentPx = depth > 0 ? Math.min(depth * 10, 24) : 0;
-        const nameStyle = indentPx > 0 ? `padding-left: ${5 + indentPx}px;` : '';
+      container.innerHTML = heirs.map((heir, idx) => {
+        const isActive = heir.id === activeParentHeirId;
+        const subHeirsHtml = (heir.subHeirs || []).map((sh, sIdx) => `
+          <div class="mt-2.5 ml-3 sm:ml-5 pl-3 border-l-2 border-amber-400 bg-amber-50/50 rounded-r-lg p-3 space-y-2.5" data-sub-heir-id="${sh.id}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-900">પેટા વારસદાર #${idx + 1}.${sIdx + 1}</span>
+              <button type="button" class="btn-remove-sub-heir text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-0.5 rounded hover:bg-rose-50" data-heir-id="${heir.id}" data-sub-id="${sh.id}">
+                દૂર કરો
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="sm:col-span-2">
+                <input type="text" data-sub-field="name" data-heir-id="${heir.id}" data-sub-id="${sh.id}" value="${escapeHtml(sh.name)}" placeholder="પેટા વારસદારનું પૂરું નામ" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+              </div>
+              <div>
+                <select data-sub-field="gender" data-heir-id="${heir.id}" data-sub-id="${sh.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
+                  <option value="">જાતિ પસંદ કરો</option>
+                  <option value="પુરુષ" ${sh.gender === 'પુરુષ' ? 'selected' : ''}>પુરુષ</option>
+                  <option value="સ્ત્રી" ${sh.gender === 'સ્ત્રી' ? 'selected' : ''}>સ્ત્રી</option>
+                  <option value="અન્ય" ${sh.gender === 'અન્ય' ? 'selected' : ''}>અન્ય</option>
+                </select>
+              </div>
+              <div>
+                <input type="text" data-sub-field="age" data-heir-id="${heir.id}" data-sub-id="${sh.id}" value="${escapeHtml(sh.age)}" placeholder="ઉંમર (દા.ત. 24)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+              </div>
+              <div class="sm:col-span-2">
+                <input type="text" data-sub-field="address" data-heir-id="${heir.id}" data-sub-id="${sh.id}" value="${escapeHtml(sh.address)}" placeholder="સરનામું" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+              </div>
+              <div>
+                <input type="text" data-sub-field="relation" data-heir-id="${heir.id}" data-sub-id="${sh.id}" value="${escapeHtml(sh.relation)}" placeholder="સબંધ (દા.ત. પૌત્ર / પૌત્રી)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+              </div>
+              <div>
+                <select data-sub-field="marital" data-heir-id="${heir.id}" data-sub-id="${sh.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
+                  <option value="">વૈવાહિક સ્થિતી</option>
+                  <option value="પરિણિત" ${sh.marital === 'પરિણિત' ? 'selected' : ''}>પરિણિત</option>
+                  <option value="અપરિણિત" ${sh.marital === 'અપરિણિત' ? 'selected' : ''}>અપરિણિત</option>
+                  <option value="વિધવા" ${sh.marital === 'વિધવા' ? 'selected' : ''}>વિધવા</option>
+                  <option value="વિધુર" ${sh.marital === 'વિધુર' ? 'selected' : ''}>વિધુર</option>
+                  <option value="છૂટાછેડા" ${sh.marital === 'છૂટાછેડા' ? 'selected' : ''}>છૂટાછેડા</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
         return `
-          <tr>
-            <td style="text-align: center; font-weight: 600;">${escapeHtml(num)}</td>
-            <td style="${nameStyle} font-weight: 500;">${escapeHtml(heir.name) || '&nbsp;'}</td>
-            <td style="text-align: center;">${escapeHtml(heir.gender)}</td>
-            <td style="text-align: center;">${escapeHtml(heir.age)}</td>
-            <td>${escapeHtml(heir.address)}</td>
-            <td style="text-align: center;">${escapeHtml(heir.relation)}</td>
-            <td style="text-align: center;">${escapeHtml(heir.marital)}</td>
-          </tr>
+          <div class="heir-card rounded-xl border ${isActive ? 'border-govNavy/60 ring-1 ring-govNavy/20' : 'border-slate-200'} bg-slate-50/70 p-3 space-y-2.5 transition" data-heir-card-id="${heir.id}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-govNavy">વારસદાર #${idx + 1}</span>
+              <div class="flex items-center gap-2">
+                <button type="button" class="btn-inline-add-sub text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-1 rounded-md transition" data-heir-id="${heir.id}">
+                  + પેટા વારસદાર
+                </button>
+                ${heirs.length > 1 ? `
+                  <button type="button" class="btn-remove-heir text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-0.5 rounded hover:bg-rose-50" data-heir-id="${heir.id}">
+                    દૂર કરો
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="sm:col-span-2">
+                <input type="text" data-heir-field="name" data-heir-id="${heir.id}" value="${escapeHtml(heir.name)}" placeholder="વારસદારનું પૂરું નામ (મૃતક હોય તો સ્વ. લખો)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+              </div>
+              <div>
+                <select data-heir-field="gender" data-heir-id="${heir.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
+                  <option value="">જાતિ પસંદ કરો</option>
+                  <option value="પુરુષ" ${heir.gender === 'પુરુષ' ? 'selected' : ''}>પુરુષ</option>
+                  <option value="સ્ત્રી" ${heir.gender === 'સ્ત્રી' ? 'selected' : ''}>સ્ત્રી</option>
+                  <option value="અન્ય" ${heir.gender === 'અન્ય' ? 'selected' : ''}>અન્ય</option>
+                </select>
+              </div>
+              <div>
+                <input type="text" data-heir-field="age" data-heir-id="${heir.id}" value="${escapeHtml(heir.age)}" placeholder="ઉંમર (દા.ત. 48 અથવા -)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+              </div>
+              <div class="sm:col-span-2">
+                <input type="text" data-heir-field="address" data-heir-id="${heir.id}" value="${escapeHtml(heir.address)}" placeholder="સરનામું" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+              </div>
+              <div>
+                <input type="text" data-heir-field="relation" data-heir-id="${heir.id}" value="${escapeHtml(heir.relation)}" placeholder="સબંધ (દા.ત. પત્ની / પુત્ર / પુત્રી)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
+              </div>
+              <div>
+                <select data-heir-field="marital" data-heir-id="${heir.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy">
+                  <option value="">વૈવાહિક સ્થિતી</option>
+                  <option value="પરિણિત" ${heir.marital === 'પરિણિત' ? 'selected' : ''}>પરિણિત</option>
+                  <option value="અપરિણિત" ${heir.marital === 'અપરિણિત' ? 'selected' : ''}>અપરિણિત</option>
+                  <option value="વિધવા" ${heir.marital === 'વિધવા' ? 'selected' : ''}>વિધવા</option>
+                  <option value="વિધુર" ${heir.marital === 'વિધુર' ? 'selected' : ''}>વિધુર</option>
+                  <option value="છૂટાછેડા" ${heir.marital === 'છૂટાછેડા' ? 'selected' : ''}>છૂટાછેડા</option>
+                </select>
+              </div>
+            </div>
+
+            ${subHeirsHtml}
+          </div>
         `;
       }).join('');
 
-      scalePreviewSheet();
+      updateSubHeirButtonLabel();
+    }
+
+    function addHeir() {
+      const h = createEmptyHeir();
+      heirs.push(h);
+      activeParentHeirId = h.id;
+      renderHeirsEditor();
+      updatePreview();
+    }
+
+    function addSubHeirTo(parentId) {
+      let parent = heirs.find((h) => h.id === parentId);
+      if (!parent && heirs.length) parent = heirs[heirs.length - 1];
+      if (!parent) return;
+      if (!Array.isArray(parent.subHeirs)) parent.subHeirs = [];
+      parent.subHeirs.push(createEmptySubHeir());
+      activeParentHeirId = parent.id;
+      renderHeirsEditor();
+      updatePreview();
     }
 
     // =========================================================================
-    // Section (3): Multiple Land / Property Details
+    // Multiple Properties Editor
     // =========================================================================
     function renderPropertiesEditor() {
       const container = document.getElementById('properties-list');
       if (!container) return;
 
-      container.innerHTML = propertiesData.map((prop, idx) => `
-        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+      if (!properties.length) {
+        properties.push(createEmptyProperty());
+      }
+
+      container.innerHTML = properties.map((prop, idx) => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5" data-prop-card-id="${prop.id}">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-govNavy">મિલકત #${idx + 1}</span>
-            ${propertiesData.length > 1 ? `
-              <button type="button" data-remove-prop="${idx}" class="px-2 py-1 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold transition">
+            ${properties.length > 1 ? `
+              <button type="button" class="btn-remove-property text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-0.5 rounded hover:bg-rose-50" data-prop-id="${prop.id}">
                 દૂર કરો
               </button>
             ` : ''}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">(ક) જિલ્લો</label>
-              <input type="text" data-prop-idx="${idx}" data-prop-field="district" value="${escapeHtml(prop.district)}" placeholder="દા.ત. રાજકોટ" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">(ક) જિલ્લો</label>
+              <input type="text" data-prop-field="district" data-prop-id="${prop.id}" value="${escapeHtml(prop.district)}" placeholder="દા.ત. રાજકોટ" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">(ખ) તાલુકો</label>
-              <input type="text" data-prop-idx="${idx}" data-prop-field="taluka" value="${escapeHtml(prop.taluka)}" placeholder="દા.ત. રાજકોટ" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">(ખ) તાલુકો</label>
+              <input type="text" data-prop-field="taluka" data-prop-id="${prop.id}" value="${escapeHtml(prop.taluka)}" placeholder="દા.ત. રાજકોટ" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">(ગ) ગામ</label>
-              <input type="text" data-prop-idx="${idx}" data-prop-field="village" value="${escapeHtml(prop.village)}" placeholder="દા.ત. કોઠારીયા" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">(ગ) ગામ</label>
+              <input type="text" data-prop-field="village" data-prop-id="${prop.id}" value="${escapeHtml(prop.village)}" placeholder="દા.ત. કોઠારીયા" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">(ઘ) સરવે/બ્લોક નંબર</label>
-              <input type="text" data-prop-idx="${idx}" data-prop-field="surveyNo" value="${escapeHtml(prop.surveyNo)}" placeholder="દા.ત. રે.સ.નં. ૧૪૨/પૈકી ૧" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-govNavy/30 focus:border-govNavy outline-none" />
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">(ઘ) સરવે/બ્લોક નંબર</label>
+              <input type="text" data-prop-field="surveyNo" data-prop-id="${prop.id}" value="${escapeHtml(prop.surveyNo)}" placeholder="દા.ત. રે.સ.નં. ૧૪૨/પૈકી ૧" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:border-govNavy" />
             </div>
           </div>
         </div>
       `).join('');
-
-      container.querySelectorAll('[data-prop-field]').forEach(input => {
-        input.addEventListener('input', () => {
-          const idx = parseInt(input.getAttribute('data-prop-idx'), 10);
-          const field = input.getAttribute('data-prop-field');
-          if (propertiesData[idx]) {
-            propertiesData[idx][field] = input.value;
-            renderPropertiesPreview();
-          }
-        });
-      });
-
-      container.querySelectorAll('[data-remove-prop]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const idx = parseInt(btn.getAttribute('data-remove-prop'), 10);
-          if (propertiesData.length > 1) {
-            propertiesData.splice(idx, 1);
-            renderPropertiesEditor();
-            renderPropertiesPreview();
-          }
-        });
-      });
     }
 
-    function renderPropertiesPreview() {
-      const container = document.getElementById('out-properties-container');
-      if (!container) return;
+    function addProperty() {
+      const last = properties[properties.length - 1];
+      properties.push(createEmptyProperty({
+        district: last ? last.district : '',
+        taluka: last ? last.taluka : '',
+        village: last ? last.village : ''
+      }));
+      renderPropertiesEditor();
+      updatePreview();
+    }
 
-      if (propertiesData.length <= 1) {
-        const p = propertiesData[0] || { district: '', taluka: '', village: '', surveyNo: '' };
-        container.innerHTML = `
-          <table class="doc-box-table">
-            <tr>
-              <td style="width: 50%;">(ક) જિલ્લો: <span class="doc-val-plain">${escapeHtml(p.district)}</span></td>
-              <td style="width: 50%;">(ખ) તાલુકો: <span class="doc-val-plain">${escapeHtml(p.taluka)}</span></td>
-            </tr>
-            <tr>
-              <td>(ગ) ગામ: <span class="doc-val-plain">${escapeHtml(p.village)}</span></td>
-              <td>(ઘ) સરવે/બ્લોક નંબર: <span class="doc-val-plain">${escapeHtml(p.surveyNo)}</span></td>
-            </tr>
-          </table>
-        `;
+    // =========================================================================
+    // Gather Form State & Live A4 Preview Sync
+    // =========================================================================
+    function getFormState() {
+      const val = (id) => (document.getElementById(id)?.value || '').trim();
+      const purposeSelect = val('oath-purpose');
+      const purpose = purposeSelect === 'અન્ય' ? val('oath-purpose-custom') : purposeSelect;
+      const appName = val('app-name');
+      const signatory = val('oath-signatory') || appName;
+
+      return {
+        appName,
+        appRelType: val('app-rel-type'),
+        appRelName: val('app-rel-name'),
+        appAge: val('app-age'),
+        appMobile: val('app-mobile'),
+        appOccupation: val('app-occupation'),
+        appEmail: val('app-email'),
+        addrHouse: val('addr-house'),
+        addrVillage: val('addr-village'),
+        addrTaluka: val('addr-taluka'),
+        addrDistrict: val('addr-district'),
+        addrPincode: val('addr-pincode'),
+        signatory,
+        purpose,
+        sec1Mode: getSelectedSec1Mode(),
+        livName: val('liv-name'),
+        livAddr: val('liv-addr'),
+        livAge: val('liv-age'),
+        livGender: val('liv-gender'),
+        decName: val('dec-name'),
+        decGender: val('dec-gender'),
+        decDeathDate: val('dec-death-date'),
+        decCertNo: val('dec-cert-no'),
+        decCertOffice: val('dec-cert-office'),
+        noHeirs: Boolean(document.getElementById('no-heirs-check')?.checked),
+        execPlace: val('exec-place'),
+        execDate: val('exec-date')
+      };
+    }
+
+    function setInlineVal(id, value) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (value) {
+        el.textContent = value;
+        el.classList.remove('empty');
       } else {
-        const rowsHtml = propertiesData.map((p, idx) => `
-          <tr>
-            <td style="text-align: center; font-weight: 600;">${idx + 1}</td>
-            <td style="font-weight: 600;">${escapeHtml(p.district) || '&nbsp;'}</td>
-            <td style="font-weight: 600;">${escapeHtml(p.taluka)}</td>
-            <td style="font-weight: 600;">${escapeHtml(p.village)}</td>
-            <td style="font-weight: 600;">${escapeHtml(p.surveyNo)}</td>
-          </tr>
-        `).join('');
-
-        container.innerHTML = `
-          <table class="doc-heirs-table">
-            <thead>
-              <tr>
-                <th style="width: 8%;">ક્રમ</th>
-                <th style="width: 21%;">(ક) જિલ્લો</th>
-                <th style="width: 21%;">(ખ) તાલુકો</th>
-                <th style="width: 21%;">(ગ) ગામ</th>
-                <th style="width: 29%;">(ઘ) સરવે/બ્લોક નંબર</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        `;
+        el.textContent = '\u00A0';
+        el.classList.add('empty');
       }
-
-      scalePreviewSheet();
     }
 
-    // =========================================================================
-    // Live Document Preview Sync
-    // =========================================================================
-    function updatePreview() {
-      const appName = (document.getElementById('app-name')?.value || '').trim();
-      const appRelType = document.getElementById('app-rel-type')?.value || '';
-      const appRelName = (document.getElementById('app-rel-name')?.value || '').trim();
-      const appAge = (document.getElementById('app-age')?.value || '').trim();
-      const appMobile = (document.getElementById('app-mobile')?.value || '').trim();
-      const appOccupation = (document.getElementById('app-occupation')?.value || '').trim();
-      const appEmail = (document.getElementById('app-email')?.value || '').trim();
+    function flattenHeirsRows() {
+      const rows = [];
+      heirs.forEach((heir, idx) => {
+        const sr = String(idx + 1);
+        rows.push({
+          sr,
+          name: heir.name || '',
+          gender: heir.gender || '',
+          age: heir.age || '',
+          address: heir.address || '',
+          relation: heir.relation || '',
+          marital: heir.marital || '',
+          isSub: false
+        });
+        (heir.subHeirs || []).forEach((sh, sIdx) => {
+          rows.push({
+            sr: `${idx + 1}.${sIdx + 1}`,
+            name: sh.name || '',
+            gender: sh.gender || '',
+            age: sh.age || '',
+            address: sh.address || '',
+            relation: sh.relation || '',
+            marital: sh.marital || '',
+            isSub: true
+          });
+        });
+      });
+      return rows;
+    }
 
-      document.getElementById('out-app-name').textContent = appName;
-      document.getElementById('out-app-rel-label').textContent = appRelType || 'પુત્ર/પુત્રી/પત્ની';
-      document.getElementById('out-app-rel-name').textContent = appRelName;
-      const outAppAge = document.getElementById('out-app-age');
-      if (outAppAge) {
-        if (appAge) {
-          outAppAge.textContent = appAge;
-          outAppAge.classList.remove('doc-age-blank');
+    function updatePreview() {
+      const s = getFormState();
+
+      // Applicant details
+      document.getElementById('out-app-name').textContent = s.appName;
+      document.getElementById('out-app-rel-label').textContent = s.appRelType || 'પુત્ર/પુત્રી/પત્ની';
+      document.getElementById('out-app-rel-name').textContent = s.appRelName;
+
+      const ageEl = document.getElementById('out-app-age');
+      if (ageEl) {
+        if (s.appAge) {
+          ageEl.textContent = s.appAge;
+          ageEl.classList.remove('doc-age-blank');
         } else {
-          outAppAge.textContent = '\u00A0';
-          outAppAge.classList.add('doc-age-blank');
+          ageEl.textContent = '';
+          ageEl.classList.add('doc-age-blank');
         }
       }
-      document.getElementById('out-app-mobile').textContent = appMobile;
-      document.getElementById('out-app-occupation').textContent = appOccupation;
-      document.getElementById('out-app-email').textContent = appEmail;
+
+      document.getElementById('out-app-mobile').textContent = s.appMobile;
+      document.getElementById('out-app-occupation').textContent = s.appOccupation;
+      document.getElementById('out-app-email').textContent = s.appEmail;
 
       // Residential Address
-      setOutputSpan('out-addr-house', document.getElementById('addr-house')?.value);
-      setOutputSpan('out-addr-village', document.getElementById('addr-village')?.value);
-      setOutputSpan('out-addr-taluka', document.getElementById('addr-taluka')?.value);
-      setOutputSpan('out-addr-district', document.getElementById('addr-district')?.value);
-      setOutputSpan('out-addr-pincode', document.getElementById('addr-pincode')?.value);
+      setInlineVal('out-addr-house', s.addrHouse);
+      setInlineVal('out-addr-village', s.addrVillage);
+      setInlineVal('out-addr-taluka', s.addrTaluka);
+      setInlineVal('out-addr-district', s.addrDistrict);
+      setInlineVal('out-addr-pincode', s.addrPincode);
 
-      // Signatory Auto-Sync
-      const oathSigInput = document.getElementById('oath-signatory');
-      if (oathSigInput && !signatoryManuallyEdited) {
-        oathSigInput.value = appName;
+      // Oath & Purpose
+      setInlineVal('out-oath-signatory', s.signatory);
+      setInlineVal('out-oath-purpose', s.purpose);
+
+      // Section 1 Visibility & Values
+      const showLiving = s.sec1Mode === 'living' || s.sec1Mode === 'both';
+      const showDeceased = s.sec1Mode === 'deceased' || s.sec1Mode === 'both';
+
+      document.getElementById('form-living-wrap').classList.toggle('hidden', !showLiving);
+      document.getElementById('form-deceased-wrap').classList.toggle('hidden', !showDeceased);
+      document.getElementById('out-sec1-living').style.display = showLiving ? 'block' : 'none';
+      document.getElementById('out-sec1-or').style.display = s.sec1Mode === 'both' ? 'block' : 'none';
+      document.getElementById('out-sec1-deceased').style.display = showDeceased ? 'block' : 'none';
+
+      document.getElementById('out-liv-name').textContent = s.livName;
+      document.getElementById('out-liv-addr').textContent = s.livAddr;
+      document.getElementById('out-liv-age').textContent = s.livAge;
+      document.getElementById('out-liv-gender').textContent = s.livGender;
+
+      document.getElementById('out-dec-name').textContent = s.decName;
+      document.getElementById('out-dec-gender').textContent = s.decGender;
+      document.getElementById('out-dec-death-date').textContent = s.decDeathDate;
+      document.getElementById('out-dec-cert-no').textContent = s.decCertNo;
+      document.getElementById('out-dec-cert-office').textContent = s.decCertOffice;
+
+      // Section 2 Heirs
+      const heirsEditorSec = document.getElementById('heirs-editor-section');
+      const heirsTableWrap = document.getElementById('out-heirs-table-wrap');
+      const noHeirsOut = document.getElementById('out-no-heirs');
+
+      if (heirsEditorSec) heirsEditorSec.style.display = s.noHeirs ? 'none' : 'block';
+      if (heirsTableWrap) heirsTableWrap.style.display = s.noHeirs ? 'none' : 'block';
+      if (noHeirsOut) noHeirsOut.style.display = s.noHeirs ? 'block' : 'none';
+
+      const tbody = document.getElementById('out-heirs-tbody');
+      if (tbody) {
+        const flatRows = flattenHeirsRows();
+        tbody.innerHTML = flatRows.map((row) => `
+          <tr>
+            <td style="text-align: center;">${escapeHtml(row.sr)}</td>
+            <td style="${row.isSub ? 'padding-left: 14px;' : ''}">${escapeHtml(row.name)}</td>
+            <td style="text-align: center;">${escapeHtml(row.gender)}</td>
+            <td style="text-align: center;">${escapeHtml(row.age)}</td>
+            <td>${escapeHtml(row.address)}</td>
+            <td style="text-align: center;">${escapeHtml(row.relation)}</td>
+            <td style="text-align: center;">${escapeHtml(row.marital)}</td>
+          </tr>
+        `).join('');
       }
-      const sigName = (oathSigInput?.value || appName || '').trim();
-      setOutputSpan('out-oath-signatory', sigName);
-      document.getElementById('out-sig-name').textContent = sigName || 'નામ';
 
-      // Purpose & Custom Purpose Toggle
-      const purposeSelect = document.getElementById('oath-purpose');
-      const customPurposeWrap = document.getElementById('custom-purpose-wrap');
-      const customPurposeInput = document.getElementById('oath-purpose-custom');
-      const isCustomPurpose = purposeSelect?.value === 'અન્ય';
-      if (customPurposeWrap) customPurposeWrap.classList.toggle('hidden', !isCustomPurpose);
-
-      const finalPurpose = isCustomPurpose
-        ? (customPurposeInput?.value || '').trim()
-        : (purposeSelect?.value || '').trim();
-      setOutputSpan('out-oath-purpose', finalPurpose);
-
-      // Section (1) Living / Deceased Toggle & Compulsory Validation Sync
-      const sec1Mode = document.querySelector('input[name="sec1-mode"]:checked')?.value || 'deceased';
-      syncLivingRequiredAttributes(sec1Mode);
-
-      const showLiving = sec1Mode === 'living' || sec1Mode === 'both';
-      const showDeceased = sec1Mode === 'deceased' || sec1Mode === 'both';
-
-      document.getElementById('form-living-wrap')?.classList.toggle('hidden', !showLiving);
-      document.getElementById('form-deceased-wrap')?.classList.toggle('hidden', !showDeceased);
-
-      const outLiving = document.getElementById('out-sec1-living');
-      const outOr = document.getElementById('out-sec1-or');
-      const outDeceased = document.getElementById('out-sec1-deceased');
-
-      if (outLiving) outLiving.style.display = showLiving ? 'block' : 'none';
-      if (outOr) outOr.style.display = sec1Mode === 'both' ? 'block' : 'none';
-      if (outDeceased) outDeceased.style.display = showDeceased ? 'block' : 'none';
-
-      // Living Details
-      document.getElementById('out-liv-name').textContent = (document.getElementById('liv-name')?.value || '').trim();
-      document.getElementById('out-liv-addr').textContent = (document.getElementById('liv-addr')?.value || '').trim();
-      document.getElementById('out-liv-age').textContent = (document.getElementById('liv-age')?.value || '').trim();
-      document.getElementById('out-liv-gender').textContent = (document.getElementById('liv-gender')?.value || '').trim();
-
-      // Deceased Details
-      document.getElementById('out-dec-name').textContent = (document.getElementById('dec-name')?.value || '').trim();
-      document.getElementById('out-dec-gender').textContent = (document.getElementById('dec-gender')?.value || '').trim();
-      document.getElementById('out-dec-death-date').textContent = formatDateDDMMYYYY(document.getElementById('dec-death-date')?.value);
-      document.getElementById('out-dec-cert-no').textContent = (document.getElementById('dec-cert-no')?.value || '').trim();
-      document.getElementById('out-dec-cert-office').textContent = (document.getElementById('dec-cert-office')?.value || '').trim();
-
-      // Place & Date
-      setOutputSpan('out-exec-place', document.getElementById('exec-place')?.value);
-      setOutputSpan('out-exec-date', formatDateDDMMYYYY(document.getElementById('exec-date')?.value));
-
-      scalePreviewSheet();
-    }
-
-    // =========================================================================
-    // Smart Page-Break Prevention (Keep Section Heading Attached to Its Table)
-    // =========================================================================
-    function applySmartSectionPageBreaks(docEl, topMarginMm) {
-      if (!docEl) return;
-      docEl.querySelectorAll('.pdf-page-break-before').forEach(el => el.classList.remove('pdf-page-break-before'));
-
-      const printableHeightMm = A4_HEIGHT_MM - topMarginMm - BOTTOM_MARGIN_MM;
-      if (printableHeightMm <= 60) return;
-
-      // Convert mm to CSS px using standard 96dpi (1mm = 3.7795275591px)
-      const pxPerMm = 96 / 25.4;
-      const printableHeightPx = printableHeightMm * pxPerMm;
-      const docTop = docEl.getBoundingClientRect().top;
-
-      const blocks = docEl.querySelectorAll('#out-sec2-block, #out-sec3-block');
-      blocks.forEach(block => {
-        if (window.getComputedStyle(block).display === 'none') return;
-        const heading = block.querySelector('.doc-section-heading');
-        const table = block.querySelector('table');
-        if (!heading || !table) return;
-
-        const blockTopRel = block.getBoundingClientRect().top - docTop;
-        const posInPage = blockTopRel % printableHeightPx;
-        const remainingInPage = printableHeightPx - posInPage;
-
-        const headingH = heading.getBoundingClientRect().height + 10;
-        const theadH = table.querySelector('thead')?.getBoundingClientRect().height || 0;
-        const firstRowH = table.querySelector('tbody tr, tr')?.getBoundingClientRect().height || 36;
-        const minNeeded = headingH + theadH + firstRowH + 10;
-
-        if (posInPage > 20 && remainingInPage < minNeeded) {
-          block.classList.add('pdf-page-break-before');
-        }
-      });
-    }
-
-    // =========================================================================
-    // Export 1: Direct PDF File Download via html2pdf.js (With Punch Dash)
-    // =========================================================================
-    async function downloadPdfDirect() {
-      if (!validateCompulsoryFields()) return;
-
-      const btn = document.getElementById('btn-download-pdf');
-      const originalHtml = btn ? btn.innerHTML : '';
-
-      try {
-        if (typeof html2pdf === 'undefined') {
-          showToast('PDF લાઈબ્રેરી લોડ થઈ નથી. "પ્રિન્ટ / Vector PDF" બટન વાપરો.', 'error');
-          return;
-        }
-
-        if (btn) {
-          btn.disabled = true;
-          btn.innerHTML = '<span>PDF બની રહ્યું છે...</span>';
-        }
-
-        const topMm = getSelectedTopMarginMm();
-        const sourceDoc = document.getElementById('pdf-document');
-        const clone = sourceDoc.cloneNode(true);
-        clone.removeAttribute('id');
-
-        // Remove screen-only guides and screen punch mark (vector punch mark is drawn via jsPDF)
-        clone.querySelectorAll('.no-print, .page-break-guide, .punch-center-mark').forEach(el => el.remove());
-
-        // Use exact printable content width (210mm - 20mm left - 14mm right = 176mm)
-        const contentWidthMm = 210 - PUNCH_LEFT_MARGIN_MM - RIGHT_MARGIN_MM;
-        clone.style.width = `${contentWidthMm}mm`;
-        clone.style.minHeight = 'auto';
-        clone.style.padding = '0';
-        clone.style.margin = '0';
-        clone.style.boxShadow = 'none';
-
-        const offscreen = document.createElement('div');
-        offscreen.style.position = 'fixed';
-        offscreen.style.left = '-99999px';
-        offscreen.style.top = '0';
-        offscreen.style.width = `${contentWidthMm}mm`;
-        offscreen.style.background = '#ffffff';
-        offscreen.appendChild(clone);
-        document.body.appendChild(offscreen);
-
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
-        }
-
-        // Prevent orphan headings before rendering to PDF
-        applySmartSectionPageBreaks(clone, topMm);
-
-        const appName = (document.getElementById('app-name')?.value || 'Pedhinamu')
-          .trim()
-          .replace(/[^\u0A80-\u0AFFa-zA-Z0-9_-]+/g, '_')
-          .slice(0, 40) || 'Pedhinamu';
-
-        const opt = {
-          margin: [topMm, RIGHT_MARGIN_MM, BOTTOM_MARGIN_MM, PUNCH_LEFT_MARGIN_MM],
-          filename: `Pedhinamu_Affidavit_${appName}.pdf`,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: {
-            scale: 2,
-            useCORS: true,
-            letterRendering: true,
-            backgroundColor: '#ffffff'
-          },
-          jsPDF: {
-            unit: 'mm',
-            format: [A4_WIDTH_MM, A4_HEIGHT_MM],
-            orientation: 'portrait'
-          },
-          pagebreak: {
-            mode: ['css', 'legacy'],
-            before: '.pdf-page-break-before',
-            avoid: ['.avoid-break', '.doc-heirs-table tr', '.doc-declarations li']
-          }
-        };
-
-        await html2pdf()
-          .set(opt)
-          .from(clone)
-          .toPdf()
-          .get('pdf')
-          .then((pdf) => {
-            const totalPages = pdf.internal.getNumberOfPages();
-            if (totalPages >= 1) {
-              // Exact 148.5mm vertical midpoint of physical 210mm x 297mm ISO A4 paper (Page 1 only)
-              const centerY = A4_CENTER_Y_MM;
-              pdf.setPage(1);
-              pdf.setDrawColor(0, 0, 0);
-              pdf.setLineWidth(PUNCH_DASH_THICKNESS_MM);
-              pdf.line(
-                PUNCH_DASH_LEFT_MM,
-                centerY,
-                PUNCH_DASH_LEFT_MM + PUNCH_DASH_WIDTH_MM,
-                centerY
-              );
-            }
-          })
-          .save();
-
-        offscreen.remove();
-        showToast('PDF સફળતાપૂર્વક ડાઉનલોડ થઈ ગઈ છે.', 'success');
-      } catch (err) {
-        console.error('Direct PDF Generation Error:', err);
-        showToast('PDF બનાવવામાં ભૂલ આવી. "પ્રિન્ટ / Vector PDF" અજમાવો.', 'error');
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = originalHtml;
-        }
-      }
-    }
-
-    // =========================================================================
-    // Export 2: Print / Vector Selectable-Text PDF (With Punch Dash)
-    // =========================================================================
-    function openPrintVectorPdf() {
-      if (!validateCompulsoryFields()) return;
-
-      try {
-        const topMm = getSelectedTopMarginMm();
-        const sourceDoc = document.getElementById('pdf-document');
-        const sharedCss = document.getElementById('doc-shared-styles')?.textContent || '';
-
-        // Clone and run smart page-break check at real A4 scale before printing
-        const clone = sourceDoc.cloneNode(true);
-        clone.removeAttribute('id');
-        clone.querySelectorAll('.no-print, .page-break-guide, .punch-center-mark').forEach(el => el.remove());
-
-        const contentWidthMm = 210 - PUNCH_LEFT_MARGIN_MM - RIGHT_MARGIN_MM;
-        const measureWrap = document.createElement('div');
-        measureWrap.style.position = 'fixed';
-        measureWrap.style.left = '-99999px';
-        measureWrap.style.top = '0';
-        measureWrap.style.width = `${contentWidthMm}mm`;
-        clone.style.width = `${contentWidthMm}mm`;
-        clone.style.padding = '0';
-        clone.style.boxShadow = 'none';
-        measureWrap.appendChild(clone);
-        document.body.appendChild(measureWrap);
-
-        applySmartSectionPageBreaks(clone, topMm);
-
-        // Reset inline width/padding so print CSS handles margins cleanly
-        clone.style.width = '';
-        clone.style.padding = '';
-        const printHtmlContent = clone.outerHTML;
-        measureWrap.remove();
-
-        const printWin = window.open('', '_blank', 'width=900,height=1100');
-        if (!printWin) {
-          showToast('પોપ-અપ બ્લોક થયું છે. સીધા પ્રિન્ટ અથવા "PDF ડાઉનલોડ કરો" વાપરો.', 'error');
-          window.print();
-          return;
-        }
-
-        const innerLeftGutterMm = PUNCH_LEFT_MARGIN_MM - PUNCH_DASH_LEFT_MM;
-        const punchTopMm = Number((A4_CENTER_Y_MM - topMm - (PUNCH_DASH_THICKNESS_MM / 2)).toFixed(2));
-
-        const htmlParts = [
-          '<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8" />',
-          '<title>ઓફલાઈન નોટરાઈઝ સોગંદનામું-કમ-પેઢીનામું</title>',
-          '<link rel="preconnect" href="https://fonts.googleapis.com" />',
-          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
-          '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet" />',
-          `<style>${sharedCss}</style>`,
-          '<style>',
-          `@page { size: ${A4_WIDTH_MM}mm ${A4_HEIGHT_MM}mm; margin: ${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_DASH_LEFT_MM}mm; }`,
-          'html, body { margin: 0; padding: 0; position: relative; background: #ffffff; color: #000000; }',
-          `.a4-sheet { width: 100%; min-height: auto; padding: 0 0 0 ${innerLeftGutterMm}mm; margin: 0; box-sizing: border-box; box-shadow: none; }`,
-          `.print-punch-dash { position: absolute; left: 0; top: ${punchTopMm}mm; width: ${PUNCH_DASH_WIDTH_MM}mm; height: 0; border-top: ${PUNCH_DASH_THICKNESS_MM}mm solid #000000; pointer-events: none; z-index: 9999; }`,
-          '</style></head><body>',
-          '<div class="print-punch-dash" aria-hidden="true"></div>',
-          printHtmlContent,
-          '</body></html>'
-        ];
-
-        printWin.document.open();
-        printWin.document.write(htmlParts.join(''));
-        printWin.document.close();
-
-        const triggerPrint = () => {
-          try {
-            printWin.focus();
-            printWin.print();
-          } catch (e) {
-            console.error('Print trigger failed:', e);
-          }
-        };
-
-        if (printWin.document.fonts && printWin.document.fonts.ready) {
-          printWin.document.fonts.ready.then(() => setTimeout(triggerPrint, 350));
+      // Section 3 Properties
+      const propContainer = document.getElementById('out-properties-container');
+      if (propContainer) {
+        if (properties.length <= 1) {
+          const p = properties[0] || {};
+          propContainer.innerHTML = `
+            <table class="doc-box-table">
+              <tr>
+                <td style="width: 50%;">(ક) જિલ્લો: <span class="doc-val-plain">${escapeHtml(p.district)}</span></td>
+                <td style="width: 50%;">(ખ) તાલુકો: <span class="doc-val-plain">${escapeHtml(p.taluka)}</span></td>
+              </tr>
+              <tr>
+                <td>(ગ) ગામ: <span class="doc-val-plain">${escapeHtml(p.village)}</span></td>
+                <td>(ઘ) સરવે/બ્લોક નંબર: <span class="doc-val-plain">${escapeHtml(p.surveyNo)}</span></td>
+              </tr>
+            </table>
+          `;
         } else {
-          setTimeout(triggerPrint, 800);
+          propContainer.innerHTML = `
+            <table class="doc-heirs-table">
+              <thead>
+                <tr>
+                  <th style="width: 9%;">ક્રમ</th>
+                  <th style="width: 21%;">(ક) જિલ્લો</th>
+                  <th style="width: 21%;">(ખ) તાલુકો</th>
+                  <th style="width: 22%;">(ગ) ગામ</th>
+                  <th style="width: 27%;">(ઘ) સરવે/બ્લોક નંબર</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${properties.map((p, idx) => `
+                  <tr>
+                    <td style="text-align: center;">${idx + 1}</td>
+                    <td>${escapeHtml(p.district)}</td>
+                    <td>${escapeHtml(p.taluka)}</td>
+                    <td>${escapeHtml(p.village)}</td>
+                    <td>${escapeHtml(p.surveyNo)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
         }
-      } catch (err) {
-        console.error('Vector Print Error:', err);
-        showToast('પ્રિન્ટ વિન્ડો ખોલવામાં સમસ્યા આવી. "PDF ડાઉનલોડ કરો" વાપરો.', 'error');
       }
+
+      // Place, Date & Signature Name
+      setInlineVal('out-exec-place', s.execPlace);
+      setInlineVal('out-exec-date', s.execDate);
+      document.getElementById('out-sig-name').textContent = s.appName || 'નામ';
+
+      syncLivingCompulsoryState();
+      requestAnimationFrame(scalePreviewToFit);
     }
 
     // =========================================================================
-    // Sample Data & Form Reset
+    // Sample Data, Copy Helper & Reset
     // =========================================================================
-    function fillSampleData() {
-      signatoryManuallyEdited = false;
+    function copyApplicantToLiving() {
+      const s = getFormState();
+      const fullAddress = [s.addrHouse, s.addrVillage, s.addrTaluka, s.addrDistrict, s.addrPincode]
+        .filter(Boolean)
+        .join(', ');
 
+      document.getElementById('liv-name').value = s.appName;
+      document.getElementById('liv-addr').value = fullAddress;
+      document.getElementById('liv-age').value = s.appAge ? `${s.appAge} વર્ષ` : '';
+      if (s.appRelType === 'પુત્ર') document.getElementById('liv-gender').value = 'પુરુષ';
+      else if (s.appRelType === 'પુત્રી' || s.appRelType === 'પત્ની') document.getElementById('liv-gender').value = 'સ્ત્રી';
+
+      LIVING_COMPULSORY_FIELDS.forEach((f) => clearFieldValidationError(document.getElementById(f.id)));
+      updatePreview();
+      showToast('અરજદારની વિગત હયાત વ્યક્તિમાં કોપી થઈ ગઈ છે.', 'success');
+    }
+
+    function fillSampleData() {
       document.getElementById('app-name').value = 'પટેલ રમેશભાઈ મગનભાઈ';
       document.getElementById('app-rel-type').value = 'પુત્ર';
       document.getElementById('app-rel-name').value = 'મગનભાઈ ભગવાનભાઈ પટેલ';
@@ -1990,7 +1730,10 @@
       document.getElementById('addr-district').value = 'રાજકોટ';
       document.getElementById('addr-pincode').value = '360002';
 
+      signatoryManuallyEdited = false;
+      document.getElementById('oath-signatory').value = 'પટેલ રમેશભાઈ મગનભાઈ';
       document.getElementById('oath-purpose').value = 'વારસાઈ';
+      document.getElementById('custom-purpose-wrap').classList.add('hidden');
       document.getElementById('oath-purpose-custom').value = '';
 
       const decRadio = document.querySelector('input[name="sec1-mode"][value="deceased"]');
@@ -1999,253 +1742,400 @@
       document.getElementById('dec-name').value = 'મગનભાઈ ભગવાનભાઈ પટેલ';
       document.getElementById('dec-gender').value = 'પુરુષ';
       document.getElementById('dec-death-date').value = '14/08/2025';
-      const decPicker = document.querySelector('[data-date-picker-for="dec-death-date"]');
-      if (decPicker) decPicker.value = '2025-08-14';
       document.getElementById('dec-cert-no').value = 'RMC/2025/04582';
       document.getElementById('dec-cert-office').value = 'રાજકોટ મહાનગરપાલિકા';
 
       document.getElementById('no-heirs-check').checked = false;
-      heirsData = [
-        { name: 'પટેલ શાંતાબેન મગનભાઈ', gender: 'સ્ત્રી', age: '72', address: 'કોઠારીયા, તા.જિ. રાજકોટ', relation: 'પત્ની', marital: 'વિધવા', subHeirs: [] },
-        {
-          name: 'સ્વ. પટેલ શ્યામભાઈ મગનભાઈ', gender: 'પુરુષ', age: '-', address: 'કોઠારીયા, તા.જિ. રાજકોટ', relation: 'પુત્ર (મૃતક)', marital: 'પરિણિત',
-          subHeirs: [
-            { name: 'પટેલ વિકાસભાઈ શ્યામભાઈ', gender: 'પુરુષ', age: '26', address: 'કોઠારીયા, તા.જિ. રાજકોટ', relation: 'પૌત્ર', marital: 'પરિણિત', subHeirs: [] },
-            { name: 'પટેલ હિરેનભાઈ શ્યામભાઈ', gender: 'પુરુષ', age: '22', address: 'કોઠારીયા, તા.જિ. રાજકોટ', relation: 'પૌત્ર', marital: 'અપરિણિત', subHeirs: [] }
-          ]
-        },
-        { name: 'પટેલ રમેશભાઈ મગનભાઈ', gender: 'પુરુષ', age: '48', address: 'કોઠારીયા, તા.જિ. રાજકોટ', relation: 'પુત્ર', marital: 'પરિણિત', subHeirs: [] },
-        { name: 'પટેલ ગીતાબેન કમલેશભાઈ', gender: 'સ્ત્રી', age: '41', address: 'ગોંડલ, જિ. રાજકોટ', relation: 'પુત્રી', marital: 'પરિણિત', subHeirs: [] }
-      ];
-      activeTopHeirIdx = 1;
 
-      propertiesData = [
-        { district: 'રાજકોટ', taluka: 'રાજકોટ', village: 'કોઠારીયા', surveyNo: 'રે.સ.નં. ૧૪૨/પૈકી ૧' },
-        { district: 'રાજકોટ', taluka: 'રાજકોટ', village: 'કોઠારીયા', surveyNo: 'રે.સ.નં. ૧૪૫/૨' }
+      heirs = [
+        createEmptyHeir({
+          name: 'પટેલ શાંતાબેન મગનભાઈ',
+          gender: 'સ્ત્રી',
+          age: '72',
+          address: 'કોઠારીયા, તા.જિ. રાજકોટ',
+          relation: 'પત્ની',
+          marital: 'વિધવા'
+        }),
+        createEmptyHeir({
+          name: 'સ્વ. પટેલ શ્યામભાઈ મગનભાઈ',
+          gender: 'પુરુષ',
+          age: '-',
+          address: 'કોઠારીયા, તા.જિ. રાજકોટ',
+          relation: 'પુત્ર (મૃતક)',
+          marital: 'પરિણિત',
+          subHeirs: [
+            createEmptySubHeir({
+              name: 'પટેલ વિકાસભાઈ શ્યામભાઈ',
+              gender: 'પુરુષ',
+              age: '26',
+              address: 'કોઠારીયા, તા.જિ. રાજકોટ',
+              relation: 'પૌત્ર',
+              marital: 'પરિણિત'
+            }),
+            createEmptySubHeir({
+              name: 'પટેલ હિરેનભાઈ શ્યામભાઈ',
+              gender: 'પુરુષ',
+              age: '22',
+              address: 'કોઠારીયા, તા.જિ. રાજકોટ',
+              relation: 'પૌત્ર',
+              marital: 'અપરિણિત'
+            })
+          ]
+        }),
+        createEmptyHeir({
+          name: 'પટેલ રમેશભાઈ મગનભાઈ',
+          gender: 'પુરુષ',
+          age: '48',
+          address: 'કોઠારીયા, તા.જિ. રાજકોટ',
+          relation: 'પુત્ર',
+          marital: 'પરિણિત'
+        }),
+        createEmptyHeir({
+          name: 'પટેલ ગીતાબેન કમલેશભાઈ',
+          gender: 'સ્ત્રી',
+          age: '41',
+          address: 'ગોંડલ, જિ. રાજકોટ',
+          relation: 'પુત્રી',
+          marital: 'પરિણિત'
+        })
+      ];
+      activeParentHeirId = heirs[1].id;
+
+      properties = [
+        createEmptyProperty({
+          district: 'રાજકોટ',
+          taluka: 'રાજકોટ',
+          village: 'કોઠારીયા',
+          surveyNo: 'રે.સ.નં. ૧૪૨/પૈકી ૧'
+        }),
+        createEmptyProperty({
+          district: 'રાજકોટ',
+          taluka: 'રાજકોટ',
+          village: 'કોઠારીયા',
+          surveyNo: 'રે.સ.નં. ૧૪૫/૨'
+        })
       ];
 
       document.getElementById('exec-place').value = 'રાજકોટ';
-      const todayDDMMYYYY = getTodayDDMMYYYY();
-      document.getElementById('exec-date').value = todayDDMMYYYY;
-      const execPicker = document.querySelector('[data-date-picker-for="exec-date"]');
-      if (execPicker) execPicker.value = parseDDMMYYYYToISO(todayDDMMYYYY);
+      document.getElementById('exec-date').value = getTodayDDMMYYYY();
+
+      [...COMPULSORY_FIELDS, ...LIVING_COMPULSORY_FIELDS].forEach((f) =>
+        clearFieldValidationError(document.getElementById(f.id))
+      );
 
       renderHeirsEditor();
-      renderHeirsPreview();
       renderPropertiesEditor();
-      renderPropertiesPreview();
-      clearAllFieldErrors();
       updatePreview();
-      showToast('નમૂનાની વિગતો (પેટા વારસદારો સહિત) ભરાઈ ગઈ છે.', 'success');
+      showToast('નમૂનાની સંપૂર્ણ વિગતો ભરાઈ ગઈ છે.', 'success');
     }
 
     function resetForm() {
-      signatoryManuallyEdited = false;
-
-      const textIds = [
-        'app-name', 'app-rel-name', 'app-age', 'app-mobile', 'app-occupation', 'app-email',
+      const clearIds = [
+        'app-name', 'app-rel-type', 'app-rel-name', 'app-age', 'app-mobile', 'app-occupation', 'app-email',
         'addr-house', 'addr-village', 'addr-taluka', 'addr-district', 'addr-pincode',
-        'oath-signatory', 'oath-purpose-custom',
-        'liv-name', 'liv-addr', 'liv-age',
-        'dec-name', 'dec-death-date', 'dec-cert-no', 'dec-cert-office',
+        'oath-signatory', 'oath-purpose', 'oath-purpose-custom',
+        'liv-name', 'liv-addr', 'liv-age', 'liv-gender',
+        'dec-name', 'dec-gender', 'dec-death-date', 'dec-cert-no', 'dec-cert-office',
         'exec-place', 'exec-date'
       ];
-      textIds.forEach(id => {
+      clearIds.forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.value = '';
-      });
-      document.querySelectorAll('[data-date-picker-for]').forEach(picker => {
-        picker.value = '';
+        if (el) {
+          el.value = '';
+          clearFieldValidationError(el);
+        }
       });
 
-      document.getElementById('app-rel-type').value = '';
-      document.getElementById('oath-purpose').value = '';
-      document.getElementById('liv-gender').value = '';
-      document.getElementById('dec-gender').value = '';
-      document.getElementById('no-heirs-check').checked = false;
-
+      signatoryManuallyEdited = false;
+      document.getElementById('custom-purpose-wrap').classList.add('hidden');
       const decRadio = document.querySelector('input[name="sec1-mode"][value="deceased"]');
       if (decRadio) decRadio.checked = true;
+      document.getElementById('no-heirs-check').checked = false;
 
-      heirsData = [createBlankHeir()];
-      activeTopHeirIdx = 0;
-      propertiesData = [{ district: '', taluka: '', village: '', surveyNo: '' }];
+      heirs = [createEmptyHeir()];
+      activeParentHeirId = heirs[0].id;
+      properties = [createEmptyProperty()];
 
       renderHeirsEditor();
-      renderHeirsPreview();
       renderPropertiesEditor();
-      renderPropertiesPreview();
-      clearAllFieldErrors();
       updatePreview();
       showToast('તમામ વિગતો ખાલી કરી દેવામાં આવી છે.', 'info');
     }
 
     // =========================================================================
-    // Mobile Tab Switcher
+    // Export: Print / Browser Save as Selectable Vector PDF
     // =========================================================================
-    function switchMobileTab(tab) {
-      const formPane = document.getElementById('form-pane');
-      const previewPane = document.getElementById('preview-pane');
-      const tabForm = document.getElementById('tab-form');
-      const tabPreview = document.getElementById('tab-preview');
-      if (!formPane || !previewPane || !tabForm || !tabPreview) return;
+    function openPrintVectorPdf() {
+      if (!validateCompulsoryFields()) return;
 
-      if (tab === 'preview') {
-        formPane.classList.add('hidden');
-        previewPane.classList.remove('hidden');
-        tabPreview.classList.add('text-amber-300', 'border-amber-400');
-        tabPreview.classList.remove('text-slate-300', 'border-transparent');
-        tabForm.classList.remove('text-amber-300', 'border-amber-400');
-        tabForm.classList.add('text-slate-300', 'border-transparent');
-        setTimeout(scalePreviewSheet, 30);
-      } else {
-        previewPane.classList.add('hidden');
-        formPane.classList.remove('hidden');
-        tabForm.classList.add('text-amber-300', 'border-amber-400');
-        tabForm.classList.remove('text-slate-300', 'border-transparent');
-        tabPreview.classList.remove('text-amber-300', 'border-amber-400');
-        tabPreview.classList.add('text-slate-300', 'border-transparent');
+      const topMm = getSelectedTopMarginMm();
+      const punchPrintTopMm = Math.max(0, A4_CENTER_Y_MM - topMm - PUNCH_DASH_THICKNESS_MM / 2).toFixed(2);
+      const sharedCss = document.getElementById('doc-shared-styles')?.textContent || '';
+      const docClone = document.getElementById('pdf-document').cloneNode(true);
+      // Remove screen-preview inline padding so @page margins are never doubled in Vector PDF
+      docClone.removeAttribute('style');
+      docClone.querySelectorAll('.no-print').forEach((el) => el.remove());
+
+      const printWindow = window.open('', '_blank', 'width=900,height=1050');
+      if (!printWindow) {
+        window.print();
+        return;
       }
+
+      const printHtml = `<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <title>ઓફલાઈન નોટરાઈઝ સોગંદનામું-કમ-પેઢીનામું</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    ${sharedCss}
+    @page { size: ${A4_WIDTH_MM}mm ${A4_HEIGHT_MM}mm; margin: ${topMm}mm ${RIGHT_MARGIN_MM}mm ${BOTTOM_MARGIN_MM}mm ${PUNCH_DASH_LEFT_MM}mm; }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-family: 'Noto Sans Gujarati', 'Inter', sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .a4-sheet {
+      width: 100% !important;
+      min-height: auto !important;
+      position: relative !important;
+      padding: 0 0 0 ${PUNCH_LEFT_MARGIN_MM - PUNCH_DASH_LEFT_MM}mm !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+      box-shadow: none !important;
+      background: #ffffff !important;
+    }
+    .punch-center-mark {
+      position: absolute !important;
+      left: 0 !important;
+      top: ${punchPrintTopMm}mm !important;
+      width: ${PUNCH_DASH_WIDTH_MM}mm !important;
+      height: 0 !important;
+      border-top: ${PUNCH_DASH_THICKNESS_MM}mm solid #000000 !important;
+      pointer-events: none !important;
+    }
+  </style>
+</head>
+<body>
+  ${docClone.outerHTML}
+  <script>
+    window.onload = function () {
+      var runPrint = function () {
+        setTimeout(function () { window.print(); }, 250);
+      };
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(runPrint);
+      } else {
+        runPrint();
+      }
+    };
+  <\/script>
+</body>
+</html>`;
+
+      printWindow.document.open();
+      printWindow.document.write(printHtml);
+      printWindow.document.close();
     }
 
     // =========================================================================
-    // Application Initialization
+    // Event Wiring & App Initialization
     // =========================================================================
-    function initApp() {
-      // Page Margin Controls
-      document.getElementById('top-margin-preset')?.addEventListener('change', applyPageMargins);
-      document.getElementById('top-margin-custom')?.addEventListener('input', applyPageMargins);
-
-      // Oath Signatory manual edit tracking
-      document.getElementById('oath-signatory')?.addEventListener('input', (e) => {
-        signatoryManuallyEdited = e.target.value.trim().length > 0;
-        updatePreview();
-      });
-
-      // Standard Form Field Listeners
-      const watchedIds = [
-        'app-name', 'app-rel-type', 'app-rel-name', 'app-age', 'app-mobile', 'app-occupation', 'app-email',
-        'addr-house', 'addr-village', 'addr-taluka', 'addr-district', 'addr-pincode',
-        'oath-purpose', 'oath-purpose-custom',
-        'liv-name', 'liv-addr', 'liv-age', 'liv-gender',
-        'dec-name', 'dec-gender', 'dec-cert-no', 'dec-cert-office',
-        'exec-place'
-      ];
-      watchedIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener('input', updatePreview);
-        el.addEventListener('change', updatePreview);
-      });
-
-      // Clear validation highlight immediately when compulsory fields are filled
-      [...COMPULSORY_FIELDS, ...LIVING_COMPULSORY_FIELDS].forEach(({ id }) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const clearIfFilled = () => {
-          if (String(el.value || '').trim()) {
-            setFieldError(el, false);
-          }
-        };
-        el.addEventListener('input', clearIfFilled);
-        el.addEventListener('change', clearIfFilled);
-      });
-
-      // DD/MM/YYYY auto-formatting & native calendar picker sync for all date inputs
-      ['dec-death-date', 'exec-date'].forEach(id => {
-        const textInput = document.getElementById(id);
-        if (textInput) {
-          textInput.addEventListener('input', () => {
-            formatTypedDateDDMMYYYY(textInput);
-            updatePreview();
-          });
-        }
-        const picker = document.querySelector(`[data-date-picker-for="${id}"]`);
-        if (picker && textInput) {
-          picker.addEventListener('change', () => {
-            textInput.value = formatDateDDMMYYYY(picker.value);
-            updatePreview();
-          });
-        }
-      });
-
-      // Section (1) Radio Toggle
-      document.querySelectorAll('input[name="sec1-mode"]').forEach(radio => {
-        radio.addEventListener('change', updatePreview);
-      });
-
-      // Copy Applicant -> Living Person
-      document.getElementById('btn-copy-app-to-living')?.addEventListener('click', () => {
-        const livName = document.getElementById('liv-name');
-        const livAddr = document.getElementById('liv-addr');
-        const livAge = document.getElementById('liv-age');
-
-        livName.value = (document.getElementById('app-name')?.value || '').trim();
-        livAddr.value = getFullResidentialAddress();
-        const ageVal = (document.getElementById('app-age')?.value || '').trim();
-        livAge.value = ageVal ? `${ageVal} વર્ષ` : '';
-
-        [livName, livAddr, livAge].forEach(el => {
-          if (String(el.value || '').trim()) setFieldError(el, false);
-        });
-
-        updatePreview();
-        showToast('અરજદારની વિગત હયાત વ્યક્તિમાં કોપી થઈ ગઈ.', 'info');
-      });
-
-      // Heirs Controls (Add Heir & Add Sub-Heir)
-      document.getElementById('no-heirs-check')?.addEventListener('change', renderHeirsPreview);
-
-      document.getElementById('btn-add-heir')?.addEventListener('click', () => {
-        heirsData.push(createBlankHeir());
-        activeTopHeirIdx = heirsData.length - 1;
-        renderHeirsEditor();
-        renderHeirsPreview();
-      });
-
-      document.getElementById('btn-add-sub-heir')?.addEventListener('click', () => {
-        if (heirsData.length === 0) {
-          heirsData.push(createBlankHeir());
-          activeTopHeirIdx = 0;
-        }
-        const targetIdx = Math.min(Math.max(0, activeTopHeirIdx), heirsData.length - 1);
-        const parentHeir = heirsData[targetIdx];
-        if (!Array.isArray(parentHeir.subHeirs)) parentHeir.subHeirs = [];
-        parentHeir.subHeirs.push(createBlankHeir());
-        renderHeirsEditor();
-        renderHeirsPreview();
-      });
-
-      // Properties Controls (Multiple Properties)
-      document.getElementById('btn-add-property')?.addEventListener('click', () => {
-        propertiesData.push({ district: '', taluka: '', village: '', surveyNo: '' });
-        renderPropertiesEditor();
-        renderPropertiesPreview();
-      });
-
-      // Header Actions
+    document.addEventListener('DOMContentLoaded', () => {
+      // Top navigation buttons
       document.getElementById('btn-sample')?.addEventListener('click', fillSampleData);
       document.getElementById('btn-reset')?.addEventListener('click', resetForm);
-      document.getElementById('btn-download-pdf')?.addEventListener('click', downloadPdfDirect);
       document.getElementById('btn-save-pdf')?.addEventListener('click', openPrintVectorPdf);
+      document.getElementById('btn-copy-app-to-living')?.addEventListener('click', copyApplicantToLiving);
 
-      // Mobile Tabs
-      document.getElementById('tab-form')?.addEventListener('click', () => switchMobileTab('form'));
-      document.getElementById('tab-preview')?.addEventListener('click', () => switchMobileTab('preview'));
+      // Mobile tab switcher
+      document.getElementById('tab-form')?.addEventListener('click', () => setMobileTab('form'));
+      document.getElementById('tab-preview')?.addEventListener('click', () => setMobileTab('preview'));
 
-      // Responsive Resize Listener
-      window.addEventListener('resize', scalePreviewSheet);
+      // Page margin controls
+      const topPreset = document.getElementById('top-margin-preset');
+      const customTopWrap = document.getElementById('custom-top-margin-wrap');
+      const customTopInput = document.getElementById('top-margin-custom');
 
-      // Initial Render
-      applyPageMargins();
+      topPreset?.addEventListener('change', () => {
+        customTopWrap?.classList.toggle('hidden', topPreset.value !== 'custom');
+        applyPageMargins();
+      });
+      customTopInput?.addEventListener('input', applyPageMargins);
+
+      // Purpose selector custom field toggle
+      const purposeSel = document.getElementById('oath-purpose');
+      const customPurposeWrap = document.getElementById('custom-purpose-wrap');
+      purposeSel?.addEventListener('change', () => {
+        customPurposeWrap?.classList.toggle('hidden', purposeSel.value !== 'અન્ય');
+        updatePreview();
+      });
+
+      // Signatory auto-sync with Applicant Name unless manually edited
+      const appNameInput = document.getElementById('app-name');
+      const signatoryInput = document.getElementById('oath-signatory');
+      appNameInput?.addEventListener('input', () => {
+        if (!signatoryManuallyEdited && signatoryInput) {
+          signatoryInput.value = appNameInput.value;
+        }
+        updatePreview();
+      });
+      signatoryInput?.addEventListener('input', () => {
+        signatoryManuallyEdited = Boolean(signatoryInput.value.trim());
+        updatePreview();
+      });
+
+      // DD/MM/YYYY date inputs & hidden native calendar picker sync
+      ['dec-death-date', 'exec-date'].forEach((id) => {
+        const textInput = document.getElementById(id);
+        const datePicker = document.querySelector(`input[data-date-picker-for="${id}"]`);
+
+        textInput?.addEventListener('input', () => {
+          const formatted = formatDateTyping(textInput.value);
+          if (textInput.value !== formatted) textInput.value = formatted;
+          if (datePicker) {
+            const iso = ddmmyyyyToISO(formatted);
+            if (iso) datePicker.value = iso;
+          }
+          updatePreview();
+        });
+
+        datePicker?.addEventListener('change', () => {
+          const formatted = isoToDDMMYYYY(datePicker.value);
+          if (formatted && textInput) {
+            textInput.value = formatted;
+            updatePreview();
+          }
+        });
+      });
+
+      // General live sync & validation error clearing on form inputs
+      const formPane = document.getElementById('form-pane');
+      formPane?.addEventListener('input', (e) => {
+        const target = e.target;
+        clearFieldValidationError(target);
+
+        if (target.dataset.heirField) {
+          const heir = heirs.find((h) => h.id === target.dataset.heirId);
+          if (heir) {
+            heir[target.dataset.heirField] = target.value;
+            activeParentHeirId = heir.id;
+            updateSubHeirButtonLabel();
+          }
+          updatePreview();
+          return;
+        }
+
+        if (target.dataset.subField) {
+          const heir = heirs.find((h) => h.id === target.dataset.heirId);
+          const sub = heir?.subHeirs?.find((sh) => sh.id === target.dataset.subId);
+          if (sub) sub[target.dataset.subField] = target.value;
+          updatePreview();
+          return;
+        }
+
+        if (target.dataset.propField) {
+          const prop = properties.find((p) => p.id === target.dataset.propId);
+          if (prop) prop[target.dataset.propField] = target.value;
+          updatePreview();
+          return;
+        }
+
+        if (target.id !== 'app-name' && target.id !== 'oath-signatory' && target.id !== 'top-margin-custom') {
+          updatePreview();
+        }
+      });
+
+      formPane?.addEventListener('change', (e) => {
+        const target = e.target;
+        clearFieldValidationError(target);
+
+        if (target.dataset.heirField) {
+          const heir = heirs.find((h) => h.id === target.dataset.heirId);
+          if (heir) heir[target.dataset.heirField] = target.value;
+          updatePreview();
+          return;
+        }
+
+        if (target.dataset.subField) {
+          const heir = heirs.find((h) => h.id === target.dataset.heirId);
+          const sub = heir?.subHeirs?.find((sh) => sh.id === target.dataset.subId);
+          if (sub) sub[target.dataset.subField] = target.value;
+          updatePreview();
+          return;
+        }
+
+        if (target.name === 'sec1-mode' || target.id === 'no-heirs-check' || target.tagName === 'SELECT') {
+          updatePreview();
+        }
+      });
+
+      // Delegated clicks for Heirs, Sub-Heirs & Properties
+      document.getElementById('heirs-list')?.addEventListener('click', (e) => {
+        const inlineSubBtn = e.target.closest('.btn-inline-add-sub');
+        if (inlineSubBtn) {
+          addSubHeirTo(inlineSubBtn.dataset.heirId);
+          return;
+        }
+
+        const removeHeirBtn = e.target.closest('.btn-remove-heir');
+        if (removeHeirBtn) {
+          heirs = heirs.filter((h) => h.id !== removeHeirBtn.dataset.heirId);
+          if (!heirs.length) heirs.push(createEmptyHeir());
+          renderHeirsEditor();
+          updatePreview();
+          return;
+        }
+
+        const removeSubBtn = e.target.closest('.btn-remove-sub-heir');
+        if (removeSubBtn) {
+          const parent = heirs.find((h) => h.id === removeSubBtn.dataset.heirId);
+          if (parent && Array.isArray(parent.subHeirs)) {
+            parent.subHeirs = parent.subHeirs.filter((sh) => sh.id !== removeSubBtn.dataset.subId);
+          }
+          renderHeirsEditor();
+          updatePreview();
+          return;
+        }
+
+        const card = e.target.closest('[data-heir-card-id]');
+        if (card && card.dataset.heirCardId !== activeParentHeirId) {
+          activeParentHeirId = card.dataset.heirCardId;
+          updateSubHeirButtonLabel();
+        }
+      });
+
+      document.getElementById('btn-add-heir')?.addEventListener('click', addHeir);
+      document.getElementById('btn-add-sub-heir')?.addEventListener('click', () => addSubHeirTo(activeParentHeirId));
+
+      document.getElementById('properties-list')?.addEventListener('click', (e) => {
+        const removePropBtn = e.target.closest('.btn-remove-property');
+        if (removePropBtn) {
+          properties = properties.filter((p) => p.id !== removePropBtn.dataset.propId);
+          if (!properties.length) properties.push(createEmptyProperty());
+          renderPropertiesEditor();
+          updatePreview();
+        }
+      });
+      document.getElementById('btn-add-property')?.addEventListener('click', addProperty);
+
+      // Keep A4 preview scaled cleanly on resize
+      window.addEventListener('resize', scalePreviewToFit);
+
+      // Initial render
       renderHeirsEditor();
-      renderHeirsPreview();
       renderPropertiesEditor();
-      renderPropertiesPreview();
+      applyPageMargins();
       updatePreview();
-    }
-
-    window.addEventListener('load', initApp);
+    });
   </script>
 </body>
 </html>
