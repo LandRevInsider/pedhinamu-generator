@@ -1158,6 +1158,17 @@
       return document.querySelector('input[name="sec1-mode"]:checked')?.value || 'deceased';
     }
 
+    function syncPurposeWithSec1Mode(mode = getSelectedSec1Mode()) {
+      const purposeSel = document.getElementById('oath-purpose');
+      const customPurposeWrap = document.getElementById('custom-purpose-wrap');
+      if (!purposeSel) return;
+
+      purposeSel.value = mode === 'living' ? 'હયાતીમાં હક દાખલ' : 'વારસાઈ';
+      if (customPurposeWrap) {
+        customPurposeWrap.classList.add('hidden');
+      }
+    }
+
     function clearFieldValidationError(el) {
       if (!el || !el.classList) return;
       el.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/40');
@@ -2094,6 +2105,38 @@
         }
       });
 
+      let sec1ChangeFired = false;
+      const applySec1ModeSelection = (mode) => {
+        const sec1Group = document.getElementById('sec1-mode-group');
+        const beforeTop = sec1Group ? sec1Group.getBoundingClientRect().top : null;
+
+        syncPurposeWithSec1Mode(mode);
+        updatePreview();
+
+        if (sec1Group && beforeTop !== null) {
+          const delta = sec1Group.getBoundingClientRect().top - beforeTop;
+          if (Math.abs(delta) > 1) {
+            if (formPane && formPane.scrollHeight > formPane.clientHeight + 1) {
+              formPane.scrollTop += delta;
+            } else {
+              window.scrollBy(0, delta);
+            }
+          }
+        }
+      };
+
+      document.getElementById('sec1-mode-group')?.addEventListener('click', (e) => {
+        const target = e.target;
+        if (target && target.name === 'sec1-mode') {
+          sec1ChangeFired = false;
+          setTimeout(() => {
+            if (!sec1ChangeFired) {
+              applySec1ModeSelection(target.value);
+            }
+          }, 0);
+        }
+      });
+
       formPane?.addEventListener('change', (e) => {
         const target = e.target;
         clearFieldValidationError(target);
@@ -2110,19 +2153,8 @@
         }
 
         if (target.name === 'sec1-mode') {
-          const sec1Group = document.getElementById('sec1-mode-group');
-          const beforeTop = sec1Group ? sec1Group.getBoundingClientRect().top : null;
-          updatePreview();
-          if (sec1Group && beforeTop !== null) {
-            const delta = sec1Group.getBoundingClientRect().top - beforeTop;
-            if (Math.abs(delta) > 1) {
-              if (formPane && formPane.scrollHeight > formPane.clientHeight + 1) {
-                formPane.scrollTop += delta;
-              } else {
-                window.scrollBy(0, delta);
-              }
-            }
-          }
+          sec1ChangeFired = true;
+          applySec1ModeSelection(target.value);
           return;
         }
 
